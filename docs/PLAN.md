@@ -1,6 +1,6 @@
 # LULL (working title): game plan
 
-**Status:** second version of the rules, playable in `app/` with 72 cards and 8 Dreamers, for 2 to 4 players.
+**Status:** third version of the rules (raids and blocking), playable in `app/` with 72 cards and 8 Dreamers, for 2 to 4 players.
 Decided so far: sets can have different art and themes; packs in the app cost in-game coins only, never
 money; the phone version comes first, and every card must stay playable on paper.
 
@@ -12,33 +12,39 @@ money; the phone version comes first, and every card must stay playable on paper
   *whoever is furthest behind goes next*. It works the same for two players or four.
 - **Characters fall asleep instead of dying.** Each has a waking self and a dreaming self, with different
   Glow and different abilities. Beat one and it turns over. Beat it again and it's gone.
-- **Everyone fights over the same lanterns.** Stealing pulls the leader back, and nobody is knocked out.
+- **Raids are a choice for both sides.** The attacker picks who goes, the defender picks who blocks. Everyone
+  fights over the same lanterns, so stealing pulls the leader back and nobody is knocked out.
 
 ## 2. How to play
 
 **You need:** a Dreamer and a 24-card deck each (two copies of a card at most; two families at most,
 counting the Dreamer's, plus Neutral), a clock with a marker each, and beads for lanterns.
 
-**Setup:** 5 lanterns each, draw 5 cards, all markers at 12. Pick who starts at random.
+**Setup:** 10 lanterns each, draw 5 cards, all markers at 12. Pick who starts at random.
 
-**Winning:** first to 9 lanterns. If nobody gets there in 4 nights, the most lanterns wins, then the most
-waking Glow.
+**Winning:** have 16 lanterns when your turn starts, so rivals get one last chance to stop you. If nobody
+does it in 3 nights, the most lanterns wins, then the most waking Glow.
 
 **On your turn, do one thing:**
 
 | Action | Hours | Effect |
 |---|---|---|
-| **Play** a card | printed on it | Up to six Folk and three Keepsakes at home. Folk arrive tired. |
-| **Fight** with a ready Folk | 1 | Compare Glow with a rival's Folk. The weaker is beaten; a tie beats both. |
-| **Steal** with a ready Folk | 2 | Take a lantern from a rival with no Guard. They get 1 hour back and close their shutters. |
+| **Play** a card | printed on it | Up to six Folk and three Keepsakes at home. |
+| **Raid** | 1 | Send any number of ready Folk to one rival's home. |
 | **Wake** a Folk | 2 | Turn one of your dreaming Folk the right way up. |
 | **Use your Dreamer** | printed on it | Once a day. |
-| **Rest** | 1 | Draw a card (nine in hand at most). |
+| **Rest** | 2 | All your Folk are ready again, and draw a card (nine in hand at most). |
 
 - **Whose turn:** the furthest behind. If level, whoever has waited longest.
+- **Raids:** (1) Send your Folk; they're tired afterwards. (2) The defender chooses who blocks whom: any ready
+  Folk, awake or asleep, one raider each. (3) Each pair compares Glow. The weaker is beaten; a tie beats both.
+  (4) Each raider that wasn't blocked steals a lantern, up to 3 in one raid.
+- **Guards** have to block, even when tired, and can block two raiders.
 - **Beaten:** a waking Folk falls asleep. A dreaming one is gone.
-- **Ready and tired:** a Folk that raids is tired. Dreaming Folk can't raid unless they Sleepwalk.
-- **Shutters:** once robbed, you can't be robbed again until you've had a turn.
+- **Dreaming Folk** can't raid unless they Sleepwalk. A beaten Sleepwalker wakes up instead of leaving.
+- **First evening:** nobody can raid before their own first Midnight.
+- **Shutters:** once raided, you can't be raided again until you've had a turn. If you lost lanterns, you get
+  2 hours back and draw a card.
 - **Midnight:** each time you pass 12, draw 3, all your Folk are ready, and your Dreamer is back. Each
   Midnight happens only once, even if you're given hours back.
 - **Alarms:** go off once every player has reached their hour.
@@ -73,15 +79,20 @@ Computer players using these rules (`sim/check.sh` repeats it in about a minute)
 
 | Question | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Wins by seat (fair share) | 48, 52 (50) | 35, 33, 33 (33) | 24, 25, 25, 26 (25) |
-| Turns each | 25 | 19 | 17 |
-| Starter decks, simple AI: Lamp, Sleep, Clock, Moth | 49, 47, 51, 53 | 29, 37, 17, 50 | 21, 26, 16, 37 |
-| Normal AI beats random | 95% | not run | 85% (fair share 25%) |
-| Hard AI beats normal | 84% | not run | 62% (fair share 25%) |
+| Wins by seat (fair share) | 49, 51 (50) | 33, 31, 36 (33) | 24, 26, 24, 26 (25) |
+| Turns each | 21 | 21 | 21 |
+| Goes all the way to the last dawn | 96% | 85% | 73% |
+| Leader after night 1 goes on to win | 47% | 34% | 19% |
+| Leader after night 2 goes on to win | 73% | 51% | 44% |
+| Starter decks, simple AI: Lamp, Sleep, Clock, Moth | 44, 41, 65, 50 | 32, 25, 32, 45 | 22, 19, 27, 31 |
 
-With the look-ahead AI and two players (100 games) the starters win 54, 44, 62 and 40.
+With two players, the normal AI beats random play 94% of the time, and the hard AI beats the normal one 99%.
 
-**Still to fix:** with three or four players, Mothkin win too often and Clockmenders too rarely.
+**Why it changed:** in the second version a four-player game lasted about 15 turns each, four steals won it, and
+an attack gave the defender no choice. Tested and dropped: letting tired Folk block (nobody attacked), no limit
+on a raid (one raid could take half your lanterns), and four nights (31 turns each).
+
+**Still to fix:** Clockmenders are too strong with two players, and Mothkin with three.
 
 **A simulator can't measure fun.** It shows the game is fair and rewards thinking. People have to say the rest.
 
@@ -106,7 +117,7 @@ With the look-ahead AI and two players (100 games) the starters win 54, 44, 62 a
 
 1. Works on paper with nothing but the clock, lanterns and which way round the card is.
 2. Nothing only a computer could do.
-3. Never needs a decision on someone else's turn.
+3. Never needs a decision on someone else's turn. Blocking a raid is the only one in the game.
 4. Each half's text is short enough to read on a phone.
 
 `npm test` fails if a card breaks these. Rules text is generated from the card's data, so words and
@@ -115,7 +126,7 @@ behaviour always match.
 ## 8. What's next
 
 1. **Playtest** this version, with 2 players and with more.
-2. Balance three and four players better.
+2. Balance Clockmenders with two players and Mothkin with three.
 3. Print-at-home cards.
 4. Online play with friends.
 5. Set 2.

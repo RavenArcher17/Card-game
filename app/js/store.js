@@ -2,7 +2,7 @@
 import { ALL, CARD, CARDS, DREAMERS, RARITY, STARTERS, FAMILIES, MAX_COPIES, openPack } from './cards.js';
 const KEY = 'lull.save.v1', GAME = 'lull.game.v1';
 export const PACK_PRICE = 100, LOSS_COINS = 20;
-const blank = () => ({ v: 2, coins: 0, packs: 0, own: {}, moon: {}, decks: [], active: null, wins: 0, games: 0, tips: {}, learned: 0, auto: false, level: 'easy', rivals: 1, started: false, news: 0 });
+const blank = () => ({ v: 2, coins: 0, packs: 0, own: {}, moon: {}, decks: [], active: null, wins: 0, games: 0, tips: {}, learned: 0, auto: false, level: 'easy', rivals: 1, started: false, news: 0, rules: 0 });
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); return true; } catch { return false; } };
 export let S = clean(read(KEY));
@@ -12,7 +12,8 @@ function clean(x) { // tolerate old or damaged saves: unknown cards are dropped,
   s.own = Object.fromEntries(Object.entries(s.own || {}).filter(([k]) => CARD[k]).map(([k, v]) => [k, Math.min(MAX_COPIES, num(v))]));
   s.moon = Object.fromEntries(Object.entries(s.moon || {}).filter(([k, v]) => CARD[k] && v));
   s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && Array.isArray(d.cards)).map((d, i) => ({ id: String(d.id || 'd' + i), name: String(d.name || 'Deck').slice(0, 24), dreamer: CARD[d.dreamer]?.type === 'dreamer' ? d.dreamer : null, cards: d.cards.filter(c => CARD[c] && CARD[c].type !== 'dreamer') }));
-  if (s.v !== 2) convert(s); s.rivals = [1, 2, 3].includes(s.rivals) ? s.rivals : 1;
+  if (s.v !== 2) convert(s); if (s.rules !== 3) { s.rules = 3; if (s.started) { s.news = 1; s.learned = 0; } } // raids and blocking are new: say so once
+  s.rivals = [1, 2, 3].includes(s.rivals) ? s.rivals : 1;
   s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {};
   return s;
 }

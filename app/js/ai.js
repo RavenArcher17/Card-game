@@ -1,5 +1,5 @@
 import * as E from './engine.js';
-const KEEP = { bright: 1.6, midnight: 1.2, onSleep: 0.8, easy: 0.5, swift: 1.3, smallEarly: 0.9, smallBright: 1.1, toll: 0.8 };
+const KEEP = { bright: 1.6, midnight: 1.2, onSleep: 0.8, easy: 0.5, swift: 1.3, smallBlock: 0.9, smallBright: 1.1, toll: 0.8 };
 // Roughly how well player i is doing, measured in lanterns.
 function side(s, i) {
   const q = s.p[i], left = E.END(s) - q.t, late = Math.min(1, left / 18), near = q.L / s.c.goal; let v = q.L * (1 + near * 0.35), g = 0;
@@ -15,7 +15,7 @@ function value(s, i) {
   return side(s, i) - 0.6 * m - 0.4 * t / (s.p.length - 1);
 }
 export const random = r => s => { const a = E.actions(s); return a[(r() * a.length) | 0]; };
-const after = (s, a) => { const t = E.clone(s); E.apply(t, a); return t; };
+const after = (s, a) => { const t = E.clone(s); E.apply(t, a); if (t.raid && !s.raid) E.apply(t, { k: 'block', b: E.autoBlock(t) }); return t; }; // expects a rival to block well
 export const greedy = (r, noise = 0.05) => s => { const i = s.cur; let b = null, bv = -1e9;
   for (const a of E.actions(s)) { const v = value(after(s, a), i) + r() * noise; if (v > bv) { bv = v; b = a; } } return b; };
 // Thinks ahead: shortlists moves, then plays on a while from each. It never peeks: hidden cards are reshuffled every time.

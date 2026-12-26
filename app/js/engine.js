@@ -1,5 +1,5 @@
 // The rules of Lull for 2 to 4 players. Shared by the phone game, the AI and the simulator, so they can't disagree.
-export const DEFAULT = { start: 5, goal: 9, days: 4, hand: 5, handMax: 9, midDraw: 3, raid: 2, fight: 1, wake: 2, rest: 1, team: 6, keep: 3, robBack: 1 };
+export const DEFAULT = { start: 10, goal: 16, days: 3, hand: 5, handMax: 9, midDraw: 3, raid: 1, wake: 2, rest: 2, team: 6, keep: 3, robBack: 2, robDraw: 1, most: 3, truce: 1 };
 export const DAY = 12;
 
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -8,7 +8,7 @@ export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79
 /** decks: [{ dreamer, cards }] of card objects, one per player. first: who starts. */
 export function newGame(decks, r, { first = 0, ...cfg } = {}) {
   const c = { ...DEFAULT, ...cfg }, n = decks.length;
-  const s = { c, cur: first, over: false, winner: -1, turns: 0, nid: 1, seq: 0, seed: (r() * 2 ** 31) | 0, al: [], ev: null,
+  const s = { c, cur: first, raid: null, cost: 0, over: false, winner: -1, turns: 0, nid: 1, seq: 0, seed: (r() * 2 ** 31) | 0, al: [], ev: null,
     p: decks.map((d, i) => ({ t: 0, day: 0, L: c.start, dr: d.dreamer, pw: true, shut: false, deck: shuffle(d.cards.slice(), r), dn: d.cards.length, hand: [], disc: [], team: [], keep: [], wait: (i - first + n) % n - n })) };
   for (let i = 0; i < n; i++) draw(s, i, c.hand);
   return s;
@@ -16,7 +16,7 @@ export function newGame(decks, r, { first = 0, ...cfg } = {}) {
 // A deck array never changes once shuffled (dn = cards left), so clones can share it.
 const cf = f => ({ c: f.c, z: f.z, r: f.r, id: f.id });
 const cp = q => ({ t: q.t, day: q.day, L: q.L, dr: q.dr, pw: q.pw, shut: q.shut, deck: q.deck, dn: q.dn, hand: q.hand.slice(), disc: q.disc.slice(), team: q.team.map(cf), keep: q.keep.slice(), wait: q.wait });
-export const clone = s => ({ c: s.c, cur: s.cur, over: s.over, winner: s.winner, turns: s.turns, nid: s.nid, seq: s.seq, seed: s.seed, al: s.al.slice(), ev: null, p: s.p.map(cp) });
+export const clone = s => ({ c: s.c, cur: s.cur, raid: s.raid, cost: s.cost, over: s.over, winner: s.winner, turns: s.turns, nid: s.nid, seq: s.seq, seed: s.seed, al: s.al.slice(), ev: null, p: s.p.map(cp) });
 
 const log = (s, e) => { if (s.ev) s.ev.push(e); };
 function draw(s, i, n) {
@@ -44,8 +44,9 @@ export const now = s => Math.min(...s.p.map(q => q.t));
 export const END = s => s.c.days * DAY;
 
 // ---------- things that happen ----------
-function light(s, i, n) { s.p[i].L += n; log(s, { k: 'light', i, n }); if (s.p[i].L >= s.c.goal) win(s, i); }
-function win(s, i) { if (!s.over) { s.over = true; s.winner = i; } }
+// Reaching the goal isn't enough: you win if you still have it when your next turn starts, so rivals get a chance to stop you.
+const gain = (s, i, n) => { const q = s.p[i], b = q.L < s.c.goal; q.L += n; if (b && q.L >= s.c.goal) log(s, { k: 'brink', i }); };
+function light(s, i, n) { log(s, { k: 'light', i, n }); gain(s, i, n); }
 function time(s, i, n) { // hours can go up or down, but each Midnight only happens once
   const q = s.p[i]; if (n < 0) n = -Math.min(-n, q.t); if (!n) return; q.t += n; log(s, { k: 'time', i, n });
   while (Math.floor(q.t / DAY) > q.day) { q.day++; if (q.day < s.c.days) midnight(s, i); }
@@ -61,9 +62,10 @@ function wake(s, i, f) { if (f.z) { f.z = false; log(s, { k: 'wake', i, id: f.id
 function beat(s, i, f) { // waking -> dreaming -> gone
   const q = s.p[i];
   if (!f.z) { f.z = true; log(s, { k: 'sleep', i, id: f.id, c: f.c }); if (f.c.a.sleep) free(s, i, f.c.a.sleep, f.c); for (const k of q.keep) if (k.a.onSleep) free(s, i, k.a.onSleep, k); }
+  else if (f.c.z.walk) wake(s, i, f); // sleepwalkers just wake up with a bump
   else { q.team.splice(q.team.indexOf(f), 1); q.disc.push(f.c); log(s, { k: 'gone', i, id: f.id, c: f.c }); if (f.c.z.gone) free(s, i, f.c.z.gone, f.c); }
 }
-function steal(s, i, j, n) { n = Math.min(n, s.p[j].L); if (!n) return; s.p[j].L -= n; s.p[i].L += n; log(s, { k: 'steal', i, j, n }); if (s.p[i].L >= s.c.goal) win(s, i); }
+function steal(s, i, j, n) { n = Math.min(n, s.p[j].L); if (!n) return; s.p[j].L -= n; log(s, { k: 'steal', i, j, n }); gain(s, i, n); }
 // Effects that never need a choice, so they can happen at any time.
 function free(s, i, e, src) {
   const q = s.p[i];
@@ -99,22 +101,56 @@ function auto(s, t) { // the AI's own target choice
     if (v > bv) { bv = v; best = x; } }
   return best;
 }
-/** Fighting a Folk is quicker than robbing a home. */
-export const raidCost = (s, j, fight) => Math.max(1, (fight ? s.c.fight : s.c.raid) - keeps(s.p[s.cur], 'swift') + keeps(s.p[j], 'toll'));
+// ---------- raids ----------
+/** What it costs to raid player j with these Folk. However many go, it's one hour. */
+export const raidCost = (s, j, F) => Math.max(0, (F.some(f => !f.z && f.c.a.early) ? 0 : s.c.raid) - keeps(s.p[s.cur], 'swift') + keeps(s.p[j], 'toll'));
+/** Can the current player raid player j at all? Nobody raids before their own first Midnight. */
+export const open = (s, j) => j !== s.cur && s.p[j].L > 0 && !s.p[j].shut && s.p[s.cur].day >= s.c.truce;
+/** Folk in player j's home that could block a raid: anyone ready, awake or asleep, and every Guard. */
+export const blockers = (s, j = s.raid.j) => s.p[j].team.filter(f => isGuard(f) || f.r || f.c.h <= keeps(s.p[j], 'smallBlock'));
+export const holds = f => isGuard(f) ? 2 : 1; // how many raiders one Folk can block
+/** Why a set of blocks { raider id: blocker id } isn't allowed, or null if it is. */
+export function blockIssue(s, b) {
+  const n = {}, can = blockers(s); for (const r in b) { if (!s.raid.ids.includes(+r) || !can.some(f => f.id === b[r])) return 'That Folk can’t block.'; n[b[r]] = (n[b[r]] || 0) + 1; }
+  for (const f of can) if (n[f.id] > holds(f)) return isGuard(f) ? 'A Guard can block two raiders at most.' : 'Each Folk can block one raider.';
+  const g = can.filter(isGuard); return g.filter(f => n[f.id]).length < Math.min(g.length, s.raid.ids.length) ? 'Guards have to block.' : null;
+}
+/** Sensible blocks for the defender. care: how much a lantern matters compared with Folk. */
+export function autoBlock(s, care = 0.8) {
+  const { i, j, ids } = s.raid, A = ids.map(id => s.p[i].team.find(f => f.id === id)), B = blockers(s), b = {}, n = {}, hurt = {}, drop = (o, f) => f.z ? worth(s, o, f) : Math.max(0.15, worth(s, o, f) - worth(s, o, { ...f, z: true }) - (f.c.a.sleep ? 0.3 : 0));
+  const need = () => { const g = B.filter(isGuard); return Math.min(g.length, ids.length) - g.filter(f => n[f.id]).length; };
+  const pairs = A.map(x => { const g = glow(s, i, x), h = x.z ? x.c.z : x.c.a; return B.map(f => { const v = glow(s, j, f); return { x, f, save: (h.burglar ? 2 : 1) * care + (h.rob ? 0.2 : 0) + (v >= g ? drop(i, x) : 0), lose: g >= v ? drop(j, f) : 0 }; }); }).flat();
+  for (;;) { let best = null, bv = 0; const must = need(), left = ids.length - Object.keys(b).length;
+    for (const p of pairs) { if (b[p.x.id] || (n[p.f.id] || 0) >= holds(p.f)) continue; const fresh = isGuard(p.f) && !n[p.f.id]; if (must > 0 && left <= must && !fresh) continue;
+      const v = p.save - (hurt[p.f.id] ? 0 : p.lose) + (fresh && must > 0 ? 50 : 0) - p.f.c.h * 1e-4; if (v > bv) { bv = v; best = p; } }
+    if (!best) return b; b[best.x.id] = best.f.id; n[best.f.id] = (n[best.f.id] || 0) + 1; if (best.lose) hurt[best.f.id] = 1; }
+}
+/** How many lanterns these Folk would take from player j if nobody blocked them. */
+export const haul = (s, j, F) => Math.min(s.c.most, s.p[j].L, F.reduce((t, f) => t + ((f.z ? f.c.z : f.c.a).burglar ? 2 : 1), 0));
+function settle(s, b) { // blocked raiders fight, all at once; the rest take lanterns
+  const { i, j, ids } = s.raid, q = s.p[i], o = s.p[j], A = ids.map(id => q.team.find(f => f.id === id)), down = new Set(), free1 = []; s.raid = null;
+  const g = A.map(f => glow(s, i, f)), ab = A.map(f => f.z ? f.c.z : f.c.a), vg = new Map(o.team.map(f => [f.id, glow(s, j, f)]));
+  A.forEach((f, k) => { const e = b[f.id] && o.team.find(x => x.id === b[f.id]); if (!e) { free1.push(k); return; } const v = vg.get(e.id);
+    if (g[k] >= v) down.add(e); if (g[k] <= v) down.add(f); });
+  log(s, { k: 'battle', i, j, h: s.cost, n: haul(s, j, free1.map(k => A[k])), lanes: A.map((f, k) => { const e = o.team.find(x => x.id === b[f.id]); return { a: { c: f.c, z: f.z, g: g[k], id: f.id }, b: e ? { c: e.c, z: e.z, g: vg.get(e.id), id: e.id } : null }; }) });
+  for (const f of down) if (o.team.includes(f)) beat(s, j, f); else if (q.team.includes(f)) beat(s, i, f);
+  const n = haul(s, j, free1.map(k => A[k])); if (n) steal(s, i, j, n);
+  for (const k of free1) if (ab[k].rob) free(s, i, ab[k].rob, A[k].c);
+  o.shut = true; if (n) { time(s, j, -s.c.robBack); draw(s, j, s.c.robDraw); } // shutters stay closed until the owner takes a turn
+  time(s, i, s.cost); for (const [k, x] of ab.entries()) if (x.raid) free(s, i, x.raid, A[k].c);
+  next(s);
+}
 export const wakeCost = s => Math.max(0, s.c.wake - keeps(s.p[s.cur], 'easy'));
-/** Who player j's home lets you raid: { ids: Folk you may fight, home: whether you can steal }. */
-export function raidable(s, j) { const q = s.p[j], g = q.team.filter(isGuard); return { ids: (g.length ? g : q.team).map(f => f.id), home: !g.length && q.L > 0 && !q.shut }; }
 export const powerOk = s => { const q = s.p[s.cur], a = q.dr.a, t = targets(s, q.dr); return q.pw && !(a.ifTeam && q.team.length < a.ifTeam) && !(t && !t.list.length); };
 export const canPlay = (s, c) => { const q = s.p[s.cur]; return c.type === 'folk' ? q.team.length < s.c.team : c.type === 'keepsake' ? q.keep.length < s.c.keep : true; };
 
 /** Every sensible action for the current player. */
 export function actions(s) {
+  if (s.raid) { const seen = new Set(); return [0.8, 0.3, 1.6, 3].map(care => ({ k: 'block', b: autoBlock(s, care) })).filter(a => { const k = JSON.stringify(a.b); return !seen.has(k) && seen.add(k); }); }
   const i = s.cur, q = s.p[i], out = [], seen = new Set();
   q.hand.forEach((c, k) => { if (!seen.has(c.id) && canPlay(s, c)) { seen.add(c.id); out.push({ k: 'play', i: k }); } });
-  const R = s.p.map((_, j) => j === i ? null : raidable(s, j)), dup = new Set();
-  for (const f of q.team) if (canRaid(f)) { const g = glow(s, i, f), key = g + f.c.id; if (dup.has(key)) continue; dup.add(key);
-    s.p.forEach((o, j) => { const t = R[j]; if (!t) return; if (t.home) out.push({ k: 'raid', id: f.id, j }); let b = null, bv = 0;
-      for (const x of t.ids) { const e = o.team.find(y => y.id === x), h = glow(s, j, e); if (h <= g) { const v = worth(s, j, e) - (h === g ? 0.8 : 0); if (v > bv) { bv = v; b = x; } } } if (b) out.push({ k: 'raid', id: f.id, j, x: b }); }); }
+  const go = q.team.filter(canRaid).map(f => [glow(s, i, f), f.id]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+  if (go.length) s.p.forEach((_, j) => { if (open(s, j)) go.forEach((id, k) => { out.push({ k: 'raid', j, ids: go.slice(0, k + 1) }); if (k === go.length - 1 && k) out.push({ k: 'raid', j, ids: [id] }); }); });
   for (const f of q.team) if (f.z) out.push({ k: 'wake', id: f.id });
   if (powerOk(s)) out.push({ k: 'power' });
   out.push({ k: 'rest' });
@@ -122,6 +158,7 @@ export function actions(s) {
 }
 /** Carry out an action. a.tg: { i, id } chosen target, null for nobody, undefined to choose automatically. */
 export function apply(s, a) {
+  if (a.k === 'block') return settle(s, a.b);
   const i = s.cur, q = s.p[i]; s.turns++; q.wait = s.seq++; q.shut = false;
   const choose = c => { const t = targets(s, c); return t && [t.k, a.tg === undefined ? auto(s, t) : a.tg]; };
   const resolve = (e, ch) => {
@@ -131,20 +168,17 @@ export function apply(s, a) {
   };
   if (a.k === 'play') {
     const c = q.hand[a.i], ch = choose(c); q.hand.splice(a.i, 1); log(s, { k: 'play', i, c });
-    if (c.type === 'folk') q.team.push({ c, z: !!c.a.nap, r: !!c.a.early || keeps(q, 'smallEarly') >= c.h, id: s.nid++ });
+    if (c.type === 'folk') q.team.push({ c, z: !!c.a.nap, r: true, id: s.nid++ });
     else if (c.type === 'keepsake') q.keep.push(c); else q.disc.push(c);
     if (c.type === 'alarm') s.al.push({ c, i, at: q.t + c.h + c.after, id: s.nid++ });
     time(s, i, c.h); const e = effectOf(c); if (e) resolve(e, ch);
   } else if (a.k === 'raid') {
-    const f = q.team.find(f => f.id === a.id), o = s.p[a.j], e = a.x && o.team.find(x => x.id === a.x), h = f.z ? f.c.z : f.c.a, cost = raidCost(s, a.j, !!e);
-    f.r = false; log(s, { k: 'raid', i, j: a.j, c: f.c, id: f.id, v: e?.c, x: a.x, g: glow(s, i, f), vg: e && glow(s, a.j, e) }); const g = glow(s, i, f), vg = e ? glow(s, a.j, e) : 0;
-    if (e) { if (g >= vg) beat(s, a.j, e); if (g <= vg) beat(s, i, f); }
-    else { steal(s, i, a.j, h.burglar ? 2 : 1); o.shut = true; // shutters stay closed until the owner takes a turn
-      if (h.rob) free(s, i, h.rob, f.c); if (s.c.robBack) time(s, a.j, -s.c.robBack); }
-    time(s, i, cost); if (h.raid) free(s, i, h.raid, f.c);
+    const F = a.ids.map(id => q.team.find(f => f.id === id)); s.cost = raidCost(s, a.j, F); s.raid = { i, j: a.j, ids: a.ids.slice() };
+    log(s, { k: 'raid', i, j: a.j }); for (const f of F) f.r = false;
+    if (!blockers(s).length) return settle(s, {}); s.cur = a.j; return; // now it's up to the defender
   } else if (a.k === 'wake') { const f = q.team.find(f => f.id === a.id); log(s, { k: 'rouse', i, c: f.c }); wake(s, i, f); time(s, i, wakeCost(s)); }
   else if (a.k === 'power') { const c = q.dr, ch = choose(c); q.pw = false; log(s, { k: 'power', i, c }); time(s, i, c.h); q.pw = q.pw && false; resolve(c.a, ch); }
-  else { log(s, { k: 'rest', i }); draw(s, i, 1); time(s, i, s.c.rest); }
+  else { log(s, { k: 'rest', i }); draw(s, i, 1); for (const f of q.team) f.r = true; time(s, i, s.c.rest); }
   next(s);
 }
 function next(s) {
@@ -154,6 +188,6 @@ function next(s) {
   }
   if (s.over) { s.al = []; return; }
   let b = -1; const H = END(s); s.p.forEach((q, i) => { if (q.t < H && (b < 0 || q.t < s.p[b].t || q.t === s.p[b].t && q.wait < s.p[b].wait)) b = i; });
-  if (b >= 0) { s.cur = b; return; }
+  if (b >= 0) { s.cur = b; if (s.p[b].L >= s.c.goal) { s.over = true; s.winner = b; } return; }
   s.over = true; const sc = s.p.map((q, i) => q.L * 1000 + total(s, i)), m = Math.max(...sc); s.winner = sc.filter(x => x === m).length > 1 ? -1 : sc.indexOf(m); // dawn: most lanterns, then most Glow
 }
