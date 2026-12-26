@@ -1,29 +1,33 @@
 import * as E from './engine.js';
-// How good a position looks for player i, in rough lanterns.
+const KEEP = { bright: 1.6, midnight: 1.2, onSleep: 0.8, easy: 0.5, swift: 1.3, smallEarly: 0.9, smallBright: 1.1, toll: 0.8 };
+// Roughly how well player i is doing, measured in lanterns.
+function side(s, i) {
+  const q = s.p[i], left = E.END(s) - q.t, late = Math.min(1, left / 18), near = q.L / s.c.goal; let v = q.L * (1 + near * 0.35), g = 0;
+  for (const f of q.team) { v += E.worth(s, i, f) * (0.25 + 0.75 * late); if (E.canRaid(f)) v += 0.28 * late; if (E.isGuard(f)) g++; }
+  if (g) v += 0.25; for (const k of q.keep) for (const x in k.a) v += (KEEP[x] || 0) * late;
+  v += Math.min(q.hand.length, 7) * 0.17 * late + (q.pw ? 0.15 * late : 0) - q.t * 0.2;
+  for (const a of s.al) if (a.i === i) v += (a.c.a.light ? 1.5 : 0.7);
+  return v;
+}
 function value(s, i) {
   if (s.over) return s.winner === i ? 100 : s.winner < 0 ? 0 : -100;
-  const me = s.p[i], op = s.p[1 - i], v = s.c.value, nx = s.bell + 1 < s.c.bells ? v[s.bell + 1] : 0, H = s.c.hours;
-  let r = me.pts - op.pts;
-  const left = Math.max(0, H - me.t) - Math.max(0, H - op.t);
-  for (const pl of [0, 1]) {
-    r += v[s.bell] * Math.tanh((E.total(s, i, pl) - E.total(s, 1 - i, pl) + left * 0.7) / 5);
-    if (nx) { let d = 0; const w = f => f.z ? 0 : f.c.d + 2 * ((f.c.fx.dim || 0) + (f.c.fx.dAura || 0)); for (const f of me.b[pl]) d += w(f); for (const f of op.b[pl]) d -= w(f); r += nx * 0.6 * Math.tanh(d / 8); }
-  }
-  if (nx) r += 0.12 * (me.hand.length - op.hand.length) - 0.15 * (Math.max(0, me.t - H) - Math.max(0, op.t - H));
-  return r;
+  let m = -1e9, t = 0; s.p.forEach((_, j) => { if (j !== i) { const v = side(s, j); m = Math.max(m, v); t += v; } });
+  return side(s, i) - 0.6 * m - 0.4 * t / (s.p.length - 1);
 }
 export const random = r => s => { const a = E.actions(s); return a[(r() * a.length) | 0]; };
+const after = (s, a) => { const t = E.clone(s); E.apply(t, a); return t; };
 export const greedy = (r, noise = 0.05) => s => { const i = s.cur; let b = null, bv = -1e9;
-  for (const a of E.actions(s)) { const t = E.clone(s); E.apply(t, a); const v = value(t, i) + r() * noise; if (v > bv) { bv = v; b = a; } } return b; };
-// Thinks ahead: shortlists moves, then plays the game out many times. It never peeks: hidden cards are reshuffled each time.
-export const planner = (r, K = 5, N = 14) => { const pol = greedy(r, 0.5); return s => { const i = s.cur;
-  const c = E.actions(s).map(a => { const t = E.clone(s); E.apply(t, a); return { a, v: value(t, i), w: 0 }; }).sort((x, y) => y.v - x.v).slice(0, K);
-  if (c.length === 1) return c[0].a;
-  for (let n = 0; n < N; n++) { const base = E.clone(s), o = base.p[1 - i], m = base.p[i], pool = E.shuffle([...o.hand, ...o.deck.slice(0, o.dn)], r); o.hand = pool.splice(0, o.hand.length); o.deck = pool; m.deck = E.shuffle(m.deck.slice(0, m.dn), r);
-    for (const x of c) { const t = E.clone(base); E.apply(t, x.a); while (!t.over) E.apply(t, pol(t)); x.w += t.winner === i ? 1 : t.winner < 0 ? 0.5 : 0; } }
-  c.sort((x, y) => y.w - x.w || y.v - x.v); return c[0].a; }; };
+  for (const a of E.actions(s)) { const v = value(after(s, a), i) + r() * noise; if (v > bv) { bv = v; b = a; } } return b; };
+// Thinks ahead: shortlists moves, then plays on a while from each. It never peeks: hidden cards are reshuffled every time.
+export const planner = (r, K = 5, N = 10, depth = 5) => { const pol = greedy(r, 0.3); return s => { const i = s.cur;
+  const c = E.actions(s).map(a => ({ a, v: value(after(s, a), i), w: 0 })).sort((x, y) => y.v - x.v).slice(0, K);
+  if (c.length === 1 || c[0].v > 50) return c[0].a;
+  for (let n = 0; n < N; n++) { const base = E.clone(s); base.seed = (r() * 2 ** 31) | 0;
+    base.p.forEach((q, j) => { const d = q.deck.slice(0, q.dn); if (j === i) q.deck = E.shuffle(d, r); else { const pool = E.shuffle([...q.hand, ...d], r); q.hand = pool.splice(0, q.hand.length); q.deck = pool; } });
+    for (const x of c) { const t = after(base, x.a); let k = depth * s.p.length; while (!t.over && k--) E.apply(t, pol(t)); x.w += Math.max(-12, Math.min(12, value(t, i))); } }
+  c.sort((x, y) => y.w - x.w); return c[0].a; }; };
 export const LEVELS = {
-  easy: { name: 'Dozy', blurb: 'Half asleep. Good for learning.', coins: 40, make: r => greedy(r, 5) },
+  easy: { name: 'Dozy', blurb: 'Half asleep. Good for learning.', coins: 40, make: r => greedy(r, 6) },
   normal: { name: 'Restless', blurb: 'Plays a solid game.', coins: 60, make: r => greedy(r, 0.05) },
-  hard: { name: 'Wide Awake', blurb: 'Thinks ahead.', coins: 90, make: r => planner(r, 5, 24) },
+  hard: { name: 'Wide Awake', blurb: 'Thinks ahead.', coins: 90, make: r => planner(r) },
 };

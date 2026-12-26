@@ -1,60 +1,38 @@
-// Usage: node run.js [games] [json-config]   e.g. node run.js 400 '{"lullCost":3}'
-// Games are split across CPU cores; every game has its own seed, so results don't depend on core count.
+// Balance report. node sim/run.js [games] [rule changes as json]. Games are split across CPU cores; seeds make results repeatable.
+// N=2|3|4 players (default 2). AI=greedy|planner. MODE=starters | mix (random one-family decks, rates every card) | pack. SKILL=1 adds the skill check.
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import * as E from '../app/js/engine.js';
 import * as AI from '../app/js/ai.js';
-import { CARD, CARDS, STARTERS, openPack } from '../app/js/cards.js';
-const P = { ...AI, easy: AI.LEVELS.easy.make }, decks = Object.fromEntries(Object.entries(STARTERS).map(([k, v]) => [k, v.map(x => CARD[x])]));
-// MODE=mix: decks are 24 random cards from one family plus Neutral, which exercises every card.
-const MODE = process.env.MODE || 'starters';
-const mix = (f, r) => { const a = CARDS.filter(c => c.fam === f), n = CARDS.filter(c => c.fam === 'any'); return [...E.shuffle([...a, ...a], r).slice(0, 19), ...E.shuffle([...n, ...n], r).slice(0, 5)]; };
-const names = Object.keys(decks), pc = x => (100 * x).toFixed(1) + '%';
-
-// MODE=pack: each player instead plays two random 12-card packs, straight out of the wrapper.
-const packs = r => [...openPack(r), ...openPack(r)].map(x => CARD[x.id]);
-const pairs = names.flatMap(a => names.filter(b => b !== a).map(b => [a, b]));
-function play(cfg, d0, d1, a, b, seed) {
-  const r = E.rng(seed), q = E.rng(seed ^ 0x5bd1e995), dk = d => MODE === 'pack' ? packs(q) : MODE === 'mix' ? mix(d, q) : decks[d], s = E.newGame(dk(d0), dk(d1), r, cfg), A = [a(r), b(r)];
-  const st = { acts: {}, maxRun: 0, opts: 0, used: [new Set(), new Set()] }; let g = 0, run = 0, prev = -1;
-  while (!s.over && g++ < 400) { const i = s.cur, x = A[i](s); st.opts += E.actions(s).length; st.acts[x.k] = (st.acts[x.k] || 0) + 1;
-    run = i === prev ? run + 1 : 1; prev = i; st.maxRun = Math.max(st.maxRun, run); if (x.k === 'play') st.used[i].add(s.p[i].hand[x.i].id); E.apply(s, x); }
-  return { w: s.winner, turns: s.turns, hist: s.hist, ...st, d0, d1 };
+import { CARD, CARDS, DREAMERS, STARTERS, openPack } from '../app/js/cards.js';
+const n = +(process.env.N || 2), MODE = process.env.MODE || 'starters', ai = process.env.AI || 'planner', P = { ...AI, easy: AI.LEVELS.easy.make }, fams = Object.keys(STARTERS), pc = x => (100 * x).toFixed(0) + '%';
+const deck = (f, r) => { const pick = a => a[(r() * a.length) | 0];
+  if (MODE === 'pack') return { dreamer: pick(DREAMERS), cards: [...openPack(r), ...openPack(r)].map(x => CARD[x.id]) };
+  if (MODE === 'mix') { const a = CARDS.filter(c => c.fam === f), b = CARDS.filter(c => c.fam === 'any'); return { dreamer: pick(DREAMERS.filter(d => d.fam === f)), cards: [...E.shuffle([...a, ...a], r).slice(0, 18), ...E.shuffle([...b, ...b], r).slice(0, 6)] }; }
+  return { dreamer: CARD[STARTERS[f].dreamer], cards: STARTERS[f].cards.map(x => CARD[x]) }; };
+function play({ k, who }, cfg) {
+  const r = E.rng(k * 7919 + 13), f = [...Array(n)].map((_, i) => fams[(k + (n === 2 ? i * (1 + ((k >> 2) % 3)) : i)) % 4]), s = E.newGame(f.map(x => deck(x, r)), r, { ...cfg, first: 0 }), A = f.map((_, i) => P[who ? who[(i + k) % n === 0 ? 0 : 1] : ai](r));
+  const acts = {}, used = f.map(() => new Set()), lead = []; let mark = 0, gap = 0, lastTurn = f.map(() => 0), g = 0;
+  while (!s.over && g++ < 900) { const i = s.cur, a = A[i](s); acts[a.k + (a.k === 'raid' ? a.x ? ':fight' : ':steal' : '')] = (acts[a.k + (a.k === 'raid' ? a.x ? ':fight' : ':steal' : '')] || 0) + 1; if (a.k === 'play') used[i].add(s.p[i].hand[a.i].id); used[i].add(s.p[i].dr.id);
+    gap = Math.max(gap, g - lastTurn[i]); lastTurn[i] = g; E.apply(s, a); const d = Math.floor(E.now(s) / 12); if (d > mark) { mark = d; const L = s.p.map(q => q.L), m = Math.max(...L); lead.push(L.filter(x => x === m).length > 1 ? -1 : L.indexOf(m)); } }
+  return { w: s.winner, f, turns: s.turns, day: E.now(s) / 12, dawn: s.p.every(q => q.L < s.c.goal), acts, used, lead, gap, hero: who ? s.winner >= 0 && (s.winner + k) % n === 0 : 0 };
 }
-function job(j, cfg) {
-  if (j.kind === 'mirror') return play(cfg, ...pairs[j.k % 12], P.planner, P.planner, 9000 + j.k);
-  const sw = j.k & 1, a = P[j.a], b = P[j.b], g = play(cfg, names[(j.k >> 1) % 4], names[(j.k >> 3) % 4], sw ? b : a, sw ? a : b, 1000 + (j.k >> 1));
-  return { score: g.w < 0 ? .5 : g.w === (sw ? 1 : 0) ? 1 : 0 };
-}
-if (!isMainThread) {
-  parentPort.on('message', m => m === null ? process.exit(0) : parentPort.postMessage({ n: m.n, r: job(m.j, workerData) }));
-} else {
-  const N = +(process.argv[2] || 400), cfg = JSON.parse(process.argv[3] || '{}'), S = process.env.SKILL === '0' ? 0 : Math.min(N, 200), jobs = [];
-  for (let k = 0; k < N; k++) jobs.push({ kind: 'mirror', k });
-  for (let k = 0; k < S; k++) { jobs.push({ kind: 's1', a: 'greedy', b: 'random', k }); jobs.push({ kind: 's2', a: 'planner', b: 'greedy', k }); jobs.push({ kind: 's3', a: 'greedy', b: 'easy', k }); }
+if (!isMainThread) parentPort.on('message', m => m === null ? process.exit(0) : parentPort.postMessage({ n: m.n, r: play(m.j, workerData) }));
+else {
+  const N = +(process.argv[2] || 200), cfg = JSON.parse(process.argv[3] || '{}'), jobs = [...Array(N)].map((_, k) => ({ k }));
+  if (process.env.SKILL) for (let k = 0; k < 120; k++) { jobs.push({ k, who: ['greedy', 'random'], s: 0 }, { k, who: ['planner', 'greedy'], s: 1 }, { k, who: ['greedy', 'easy'], s: 2 }); }
   const res = Array(jobs.length); let nx = 0, done = 0; const t0 = Date.now();
-  for (let c = 0; c < Math.min(+process.env.CORES || os.cpus().length, jobs.length); c++) {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: cfg }); const feed = () => w.postMessage(nx < jobs.length ? { n: nx, j: jobs[nx++] } : null);
-    w.on('message', m => { res[m.n] = m.r; if (++done === jobs.length) report(); feed(); }); feed();
-  }
+  for (let c = 0; c < Math.min(+process.env.CORES || os.cpus().length, jobs.length); c++) { const w = new Worker(fileURLToPath(import.meta.url), { workerData: cfg }), feed = () => w.postMessage(nx < jobs.length ? { n: nx, j: jobs[nx++] } : null); w.on('error', e => { console.error(e); process.exit(1); }); w.on('message', m => { res[m.n] = m.r; if (++done === jobs.length) report(); feed(); }); feed(); }
   function report() {
-    const pick = k => res.filter((_, i) => jobs[i].kind === k), mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-    const g = pick('mirror'), dec = g.filter(x => x.w >= 0), L = h => Math.sign(h.pts[1] - h.pts[0]);
-    const lead = b => { const q = dec.filter(x => L(x.hist[b])); return pc(mean(q.map(x => +(x.w === (L(x.hist[b]) > 0 ? 1 : 0))))); };
-    const acts = {}; g.forEach(x => { for (const k in x.acts) acts[k] = (acts[k] || 0) + x.acts[k]; }); const ta = Object.values(acts).reduce((a, b) => a + b);
-    const ci = p => ' ±' + (196 * Math.sqrt(p * (1 - p) / dec.length)).toFixed(1), fp = mean(dec.map(x => +(x.w === 0)));
-    console.log('config', JSON.stringify(cfg), `${N} games`, ((Date.now() - t0) / 1000).toFixed(0) + 's');
-    if (S) console.log('greedy beats random', pc(mean(pick('s1').map(x => x.score))), '| planner beats greedy', pc(mean(pick('s2').map(x => x.score))), '| normal beats easy', pc(mean(pick('s3').map(x => x.score))));
-    console.log('first player wins', pc(fp) + ci(fp), '| draws', pc(1 - dec.length / N), '| turns/game', mean(g.map(x => x.turns)).toFixed(1), '| choices/turn', mean(g.map(x => x.opts / x.turns)).toFixed(1), '| longest run', mean(g.map(x => x.maxRun)).toFixed(1));
-    console.log('leader after bell 1 wins', lead(0), '| after bell 2', lead(1), '| places split', pc(mean(g.flatMap(x => x.hist.map(h => +(h.won[0] !== h.won[1]))))));
-    console.log('actions', Object.entries(acts).map(([k, v]) => k + ' ' + pc(v / ta)).join(', '));
-    if (MODE === 'mix') { // win rate of the player who played each card, relative to their family's average
-      const c = {}; for (const x of dec) for (const i of [0, 1]) for (const id of x.used[i]) { const e = c[id] ||= [0, 0]; e[0] += x.w === i; e[1]++; }
-      const l = Object.entries(c).map(([id, [w, n]]) => [id, w / n, n]).sort((a, b) => b[1] - a[1]); const f = x => `${x[0]} ${pc(x[1])}(${x[2]})`;
-      console.log('strongest:', l.slice(0, 9).map(f).join(', ')); console.log('weakest:  ', l.slice(-9).map(f).join(', ')); }
-    if (MODE !== 'pack') for (const a of names) { const vs = b => { const q = dec.filter(x => (x.d0 === a && x.d1 === b) || (x.d1 === a && x.d0 === b)); return [q.filter(x => (x.w ? x.d1 : x.d0) === a).length, q.length]; };
-      const o = names.filter(b => b !== a).map(b => [b, vs(b)]), w = o.reduce((s, x) => s + x[1][0], 0), m = o.reduce((s, x) => s + x[1][1], 0);
-      console.log(' ', a.padEnd(13), pc(w / m).padStart(6), '|', o.map(([b, v]) => b.slice(0, 6) + ' ' + pc(v[0] / v[1])).join('  ')); }
+    const g = res.slice(0, N), dec = g.filter(x => x.w >= 0), mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), ld = d => { const q = dec.filter(x => x.lead[d] >= 0 && x.lead.length > d); return q.length ? `${pc(mean(q.map(x => +(x.lead[d] === x.w))))} of ${q.length}` : '-'; };
+    console.log(`${n} players, ${MODE}, ${ai}, ${JSON.stringify(cfg)}: ${N} games in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+    if (process.env.SKILL) console.log(`skill (fair share ${pc(1 / n)}): normal vs random ${pc(mean(res.filter((_, i) => jobs[i].s === 0).map(x => +x.hero)))}, hard vs normal ${pc(mean(res.filter((_, i) => jobs[i].s === 1).map(x => +x.hero)))}, normal vs easy ${pc(mean(res.filter((_, i) => jobs[i].s === 2).map(x => +x.hero)))}`);
+    console.log(`seats ${[...Array(n)].map((_, i) => pc(mean(dec.map(x => +(x.w === i))))).join(' ')} | ties ${pc(1 - dec.length / N)} | turns each ${(mean(g.map(x => x.turns)) / n).toFixed(1)} | days ${mean(g.map(x => x.day)).toFixed(1)} | reached dawn ${pc(mean(g.map(x => +x.dawn)))} | longest wait ${mean(g.map(x => x.gap)).toFixed(1)} turns`);
+    console.log(`leader wins: after day 1 ${ld(0)}, day 2 ${ld(1)}, day 3 ${ld(2)}`); const a = {}; g.forEach(x => { for (const k in x.acts) a[k] = (a[k] || 0) + x.acts[k]; }); const ta = Object.values(a).reduce((x, y) => x + y);
+    console.log('actions ' + Object.entries(a).sort((x, y) => y[1] - x[1]).map(([k, v]) => k + ' ' + pc(v / ta)).join(', '));
+    if (MODE !== 'pack') console.log('families ' + fams.map(f => { const q = dec.flatMap(x => x.f.map((y, i) => y === f ? +(x.w === i) : -1).filter(v => v >= 0)); return `${f} ${pc(mean(q))}`; }).join(', '));
+    if (MODE === 'mix') { const c = {}; for (const x of dec) x.used.forEach((u, i) => { for (const id of u) { const e = c[id] ||= [0, 0]; e[0] += x.w === i; e[1]++; } }); const base = {}; fams.forEach(f => base[f] = mean(dec.flatMap(x => x.f.map((y, i) => y === f ? +(x.w === i) : -1).filter(v => v >= 0)))); base.any = 1 / n;
+      const l = Object.entries(c).filter(([, [, m]]) => m > 25).map(([id, [w, m]]) => [id, w / m - base[CARD[id].fam], m]).sort((x, y) => y[1] - x[1]), t = x => `${x[0]} ${x[1] > 0 ? '+' : ''}${(100 * x[1]).toFixed(0)}`; console.log('best  ' + l.slice(0, 14).map(t).join(', ')); console.log('worst ' + l.slice(-14).map(t).join(', ')); }
   }
 }
