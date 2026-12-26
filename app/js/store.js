@@ -2,7 +2,7 @@
 import { CARD, CARDS, RARITY, STARTERS, FAMILIES, MAX_COPIES, openPack } from './cards.js';
 const KEY = 'lull.save.v1', GAME = 'lull.game.v1';
 export const PACK_PRICE = 100, LOSS_COINS = 20;
-const blank = () => ({ v: 1, coins: 0, packs: 0, own: {}, moon: {}, decks: [], active: null, wins: 0, games: 0, tips: {}, level: 'easy', started: false });
+const blank = () => ({ v: 1, coins: 0, packs: 0, own: {}, moon: {}, decks: [], active: null, wins: 0, games: 0, tips: {}, learned: 0, auto: false, level: 'easy', started: false });
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); return true; } catch { return false; } };
 export let S = clean(read(KEY));

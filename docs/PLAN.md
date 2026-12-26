@@ -156,6 +156,9 @@ Each step has a test to pass before moving on, so money is spent only on a game 
 
 1. **Playable phone prototype. Built.** Three AI rivals, pass and play, pack duels, packs, collection,
    deck builder.
+   First playtest: the player didn't know what they were trying to do, and rival cards vanished too fast.
+   Fixed with a guided first round (`app/js/lesson.js`), rival moves that wait to be dismissed and explain
+   themselves, and live "ahead / behind" scores with a preview before each play.
    *Still to pass:* a newcomer finishes a game with no help; games take 7–12 minutes; at least 7 of 10
    people ask for another game unprompted.
 2. **Print-at-home paper version** of the same cards, with a dial and one-page rules.

@@ -22,6 +22,7 @@ export function card(c, { size = 'sm', moon = false } = {}) {
 export const back = () => '<div class="card back"><svg viewBox="0 0 50 70" aria-hidden="true"><path d="M31 18a14 14 0 1 0 8 20 12 12 0 0 1-8-20z" fill="#ffd95a"/><circle cx="37" cy="18" r="1.500" fill="#fff"/><circle cx="12" cy="54" r="1.500" fill="#fff"/><circle cx="40" cy="52" r="1" fill="#fff"/></svg></div>';
 /** Bottom sheet or centred dialog. Resolves with the data-v of the button pressed (or null when dismissed). */
 export function sheet(html, { cls = '', dismiss = true } = {}) {
+  $('#toast')?.classList.remove('on');
   return new Promise(done => {
     const from = document.activeElement, d = document.createElement('div'); d.className = 'veil ' + cls; d.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
     const close = v => { removeEventListener('keydown', key); d.remove(); if (from?.isConnected) from.focus({ preventScroll: true }); done(v); };

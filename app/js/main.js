@@ -20,14 +20,15 @@ const go = {
     if (!S.started) return go.welcome();
     const g = loadGame(), [a, b] = progress();
     view(`<section class="hero"><span class="coins">${icon.coin}<b>${S.coins}</b></span>${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section>
-      <section class="menu">${Game.valid(g) ? '<button class="go" data-go="resume">Continue your game</button>' : ''}<button class="${Game.valid(g) ? '' : 'go'}" data-go="play">Play</button>
+      <section class="menu">${Game.valid(g) ? '<button class="go" data-go="resume">Continue your game</button>' : ''}${S.learned ? '' : `<button class="${Game.valid(g) ? '' : 'go'}" data-go="learn">Learn to play<small>A guided round, about 3 minutes. Earn 50 coins</small></button>`}<button class="${Game.valid(g) || !S.learned ? '' : 'go'}" data-go="play">Play</button>
       <div class="two"><button data-go="pass">Pass and play<small>Two players, one phone</small></button><button data-go="duel">Pack duel<small>Open two packs and play</small></button></div>
       <div class="two"><button data-go="packs">Packs<small>${S.packs ? S.packs + ' to open' : PACK_PRICE + ' coins each'}</small></button><button data-go="cards">Cards and decks<small>${a} of ${b} found</small></button></div>
-      <button class="ghost" data-go="rules">How to play</button><button class="ghost" data-go="backup">Back up my cards</button></section>`, 'home');
+      <div class="two links">${S.learned ? '<button class="ghost" data-go="learn">Replay the lesson</button>' : ''}<button class="ghost" data-go="rules">All the rules</button><button class="ghost" data-go="backup">Back up my cards</button></div></section>`, 'home');
   },
   welcome() {
-    view(`<section class="hero short">${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section><section class="menu"><h2>Pick a family to start with</h2><p>You keep this deck and get two packs. You can try the other families whenever you like.</p>${FAMS.map(f => `<button class="fam ${f}" data-starter="${f}"><span class="pic">${face(f)}</span><span><b>${FAMILIES[f].name}</b>${FAMILIES[f].blurb}</span></button>`).join('')}<button class="ghost" data-go="restore">I have a backup code</button></section>`, 'home');
+    view(`<section class="hero short">${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section><section class="menu"><h2>Pick a family to start with</h2><p>You keep this deck and get two packs. Next, we’ll show you how to play.</p>${FAMS.map(f => `<button class="fam ${f}" data-starter="${f}"><span class="pic">${face(f)}</span><span><b>${FAMILIES[f].name}</b>${FAMILIES[f].blurb}</span></button>`).join('')}<button class="ghost" data-go="restore">I have a backup code</button></section>`, 'home');
   },
+  learn() { last = null; Game.lesson(exit); },
   play() { setup('ai'); }, pass() { setup('pass'); },
   duel() {
     view(`${top('Pack duel')}<section class="pad"><p>You and your rival each open two packs and play with whatever is inside. It’s free, any families go together, and the packs are just for this game.</p><h2>Rival</h2>${levels()}<button class="go wide" data-duel="1">Open the packs</button></section>`);
@@ -146,7 +147,7 @@ const rulesHTML = () => `<div class="demo">${card(CARD['yawning-cat'], { size: '
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || $('.game')) return; const d = b.dataset;
   if (d.go) return go[d.go]();
-  if (d.starter) { chooseStarter(d.starter); picks = {}; return go.home(); }
+  if (d.starter) { chooseStarter(d.starter); picks = {}; return go.learn(); }
   if (d.level) { S.level = d.level; save(); $$('[data-level]').forEach(x => x.setAttribute('aria-checked', x === b)); return; }
   if (d.deck) { picks[d.deck] = d.id; $$(`[data-deck="${d.deck}"]`).forEach(x => x.setAttribute('aria-checked', x === b)); return; }
   if (d.begin) return begin(d.begin); if (d.duel) return duel(); if (d.card) return look(d.card); if (d.edit) return edit(d.edit); if (d.peek) return showCard(CARD[d.peek], { moon: isMoon(d.peek) });
