@@ -1,0 +1,1 @@
+{ "name": "lull", "private": true, "type": "module", "scripts": { "test": "node sim/test.js", "sim": "node sim/run.js 400", "serve": "python3 -m http.server 8080 -d app" } }

@@ -1,5 +1,9 @@
 # LULL (working title): game plan
 
+**Status:** the phone prototype is playable (`app/`), with 60 cards. Decisions so far: later sets can have
+different art and themes; packs in the app cost in-game coins only, never money; the phone version comes
+first, and every card must stay playable on paper.
+
 > **Everyone is someone else when they're asleep.**
 
 A two-player collectible card game for phone and paper: the same cards and the same rules on both.
@@ -30,9 +34,9 @@ start at 0. Pick a first player at random.
 
 | Action | Hours | Effect |
 |---|---|---|
-| **Play** a card | printed on it | Folk go to a place, awake (max 4 per side of a place). Moments happen, then are discarded. |
+| **Play** a card | printed on it | Folk go to a place, awake (max 4 per side of a place). Moments happen, then are discarded. *Swarm the Bulb* stays at its place until the Bell. |
 | **Lull** | 2 | One of your *awake* Folk turns an opposing Folk at the same place with equal or less Glow. |
-| **Rest** | 1 | Draw a card. |
+| **Rest** | 1 | Draw a card (nine in hand at most). |
 | **Done** | the rest | Move your marker to 12. |
 
 Whoever is further behind on the dial goes next. If you are level, it's the player who didn't just act.
@@ -72,16 +76,18 @@ I built the rules in code (`sim/`) and had a look-ahead AI play itself with four
 
 | Question | Result | Verdict |
 |---|---|---|
-| Does skill matter? | Look-ahead AI beats a one-move-ahead AI 84.5%; that AI beats random play 97.5% | Good |
-| Is going first unfair? | First player wins 51.5% (±5) | No sign of it |
-| Is one deck best? | Families win 46–54% overall; worst matchup is 62–38 | Good start; watch Clockmenders vs Mothkin |
-| Are there real choices? | About 9 options a turn, 29 turns a game in total | Good |
+| Does skill matter? | Look-ahead AI beats a one-move-ahead AI 84%; that AI beats random play 96% | Good |
+| Is going first unfair? | First player wins 51% (±8) | No sign of it |
+| Is one starter deck best? | Families win 47–54%; worst matchup is 58–42 | Good |
+| Are there real choices? | About 9 options a turn, 28 turns a game in total | Good |
 | Long waits? | Longest streak by one player averages 3 actions | Good |
-| Can you come back? | Leader after round 2 still loses 1 game in 3 | Good |
-| Do two random packs make a game? | Better AI still wins 81%; first player 50% (small sample, ±10) | Promising |
+| Can you come back? | Leader after round 2 still loses about 3 games in 10 | Good |
+| Do two random packs make a game? | First player wins 52% (±7), and games run the same length | Good |
 
-**Watch:** the round 1 leader wins only 52% of the time. If round 1 *feels* pointless to people, remove
-"winners stay up late"; in earlier tests that made an early lead count for more.
+These come from 150–200 games each, so differences of a few points are noise.
+
+**Watch:** the round 1 leader wins only about 54% of the time. If round 1 *feels* pointless to people,
+remove "winners stay up late"; in earlier tests that made an early lead count for more.
 
 **A simulator can't measure fun.** It shows the game is fair and rewards thinking. Whether people laugh,
 groan and ask for a rematch takes real people, which is why playtesting comes first in the roadmap.
@@ -98,8 +104,8 @@ all ages. Nobody is hurt; the worst that happens is a nap.
 | **Clockmenders** | Bend the dial | *Snooze Button* 3h · 3/2. Arrive: your opponent loses 2 hours |
 | **Mothkin** | Many small Folk, many cards | *Flutter Scout* 2h · 3/2. When this falls asleep, draw a card |
 
-Three ability words are enough for Set 1: **Arrive**, **Falls asleep**, **While awake**.
-39 trial cards already exist in `sim/cards.js`.
+Four ability words are enough for Set 1: **Arrive**, **Falls asleep**, **While awake**, **While dreaming**.
+A card never has more than one. The first 60 cards are in `app/js/cards.js`.
 
 ## 5. Sets, packs and collecting
 
@@ -108,14 +114,16 @@ Three ability words are enough for Set 1: **Arrive**, **Falls asleep**, **While 
   1–2 hour cards so this always works.
 - **Pack:** 7 common, 3 uncommon, 1 rare, 1 special-art card.
 - **Rarity means stranger, not stronger.** Rare cards are more unusual, and special art is cosmetic.
-- **Set 1, *First Sleep*:** 108 cards (24 per Family, 12 Neutral).
+- **Set 1, *First Sleep*:** 60 cards now (13 per Family, 8 Neutral), growing to 108.
+- **Themed sets:** art is separate from rules, so a set can have its own look, and favourite cards can be
+  reprinted in a new theme. *Moonlit* cards are the first example: special art, same rules.
 - **Set 2:** a fifth Family and a new card type, *Keepsakes*. **Set 3:** new places with their own rules.
   One new idea per set, so the game stays learnable.
 - **Starter box:** two ready decks, dial, lanterns and a one-page rulebook. Sell this before packs.
 
-**Recommendation on money:** sell random packs on paper only. In the app, earn packs by playing and let
-people buy the exact cards or art they want. Selling random packs in-app means publishing odds under
-Apple's rules, dealing with laws that differ by country, and extra care if children play.
+**Coins (decided):** packs in the app cost 100 coins. Coins come only from playing: 40, 60 or 90 for a win
+by rival level and 20 for a loss. They can never be bought. Spare copies turn into coins, and any single
+card can be bought with coins, so nobody is stuck waiting on luck.
 
 ## 6. Keeping it original
 
@@ -135,6 +143,9 @@ A card only gets made if it passes all of these:
 3. Its text fits in two short lines, readable on a phone held upright.
 4. Never needs a decision during the opponent's turn.
 
+`node sim/test.js` fails if a card uses an effect outside the paper-safe list, has two abilities, or has
+text that's too long. Rules text is generated from the card's data, so the words always match the game.
+
 **App:** a web app first (instant to share, nothing to install), then wrapped for the app stores. One
 rules engine runs the app, the AI opponent and the balance simulator, so they can't disagree. Because
 nobody interrupts, "take your turn whenever" play against friends comes naturally.
@@ -143,10 +154,12 @@ nobody interrupts, "take your turn whenever" play against friends comes naturall
 
 Each step has a test to pass before moving on, so money is spent only on a game people like.
 
-1. **Paper prototype.** Print-at-home sheets for the four trial decks, dial and rules.
-   *Pass:* 10 people play; at least 7 ask for another game unprompted; new players manage alone by round 2.
-2. **Playable phone prototype.** Plain art, versus the AI and pass-and-play.
-   *Pass:* a newcomer finishes a game with no help; games take 7–12 minutes.
+1. **Playable phone prototype. Built.** Three AI rivals, pass and play, pack duels, packs, collection,
+   deck builder.
+   *Still to pass:* a newcomer finishes a game with no help; games take 7–12 minutes; at least 7 of 10
+   people ask for another game unprompted.
+2. **Print-at-home paper version** of the same cards, with a dial and one-page rules.
+   *Pass:* new players manage alone by round 2.
 3. **Set 1 design.** Grow to 108 cards, simulating every change.
    *Pass:* every Family pair wins 45–55% and several different decks are viable.
 4. **Look and name.** Name check, card frame, 8–10 finished illustrations.
@@ -154,15 +167,16 @@ Each step has a test to pass before moving on, so money is spent only on a game 
 5. **Starter box and online play.** Small print run or crowdfunding; friend matches in the app.
 6. **Packs, collection and Set 2.**
 
-## 9. Running the simulator
+## 9. Running it
 
 ```
-cd sim
-node test.js                      # rules integrity
-node run.js 400                   # balance report, about a minute on 4 cores
-SKILL=0 node run.js 200 '{"late":0}'   # try a rule change, skip the skill check
-PACK=1 node run.js 100            # two random packs each
+npm run serve                     # the game, at http://localhost:8080
+npm test                          # rules, paper-playability and packs
+npm run sim                       # balance report on the starter decks, about 2 minutes on 4 cores
+MODE=mix SKILL=0 node sim/run.js 240    # random decks from every card; lists strong and weak ones
+MODE=pack node sim/run.js 150           # two random packs each
+SKILL=0 node sim/run.js 200 '{"late":0}'  # try a rule change
 ```
 
-Limits: the AI picks ability targets automatically and is decent rather than expert, so treat small
-differences as noise.
+`app/js/engine.js` holds the rules and is shared by the game, the AI and the simulator. New cards go in
+`cards.js`; characters and art themes go in `art.js`. There is no build step.
