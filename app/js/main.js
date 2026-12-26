@@ -1,8 +1,8 @@
 // Every screen apart from the match itself.
-import { CARDS, CARD, FAMILIES, RARITY, STARTERS, DECK_SIZE, MAX_COPIES, deckIssues, openPack } from './cards.js';
+import { CARDS, CARD, DREAMERS, TYPES, FAMILIES, RARITY, STARTERS, DECK_SIZE, MAX_COPIES, deckIssues, openPack } from './cards.js';
 import { LEVELS } from './ai.js';
-import { S, save, owned, chooseStarter, buyPack, buyCard, progress, exportCode, importCode, loadGame, saveGame, PACK_PRICE, LOSS_COINS } from './store.js';
-import { $, $$, card, back, esc, hrs, icon, sheet, toast, showCard, label } from './ui.js';
+import { S, save, owned, maxOf, mainFam, chooseStarter, buyPack, buyCard, progress, exportCode, importCode, loadGame, saveGame, PACK_PRICE, LOSS_COINS } from './store.js';
+import { $, $$, card, back, esc, hrs, icon, ruleHTML, sheet, toast, showCard, label } from './ui.js';
 import { art } from './art.js';
 import * as Game from './game.js';
 
@@ -11,17 +11,17 @@ const view = (html, cls = '') => { app.innerHTML = `<main class="page ${cls}">${
 const top = (t, to = 'home', coins = true) => `<header class="bar"><button class="sq" data-go="${to}" aria-label="Back">${icon.back}</button><h1>${t}</h1>${coins ? `<span class="coins">${icon.coin}<b>${S.coins}</b></span>` : ''}</header>`;
 const face = (fam, z) => art(CARD[{ lamp: 'choir-of-bulbs', sleep: 'yawning-cat', clock: 'snooze-button', moth: 'lamp-dancer', any: 'night-bus' }[fam]], z);
 const isMoon = id => !!S.moon[id];
-const real = ids => ids.map(id => ({ ...CARD[id], moon: isMoon(id) }));
+const real = d => ({ dreamer: CARD[d.dreamer], cards: d.cards.map(id => ({ ...CARD[id], moon: isMoon(id) })) });
 let picks = {}; // chosen decks
 let last = null; // how to start the same kind of game again
 
 const go = {
   home() {
     if (!S.started) return go.welcome();
-    const g = loadGame(), [a, b] = progress();
+    const g = loadGame(), [a, b] = progress(); if (S.news) setTimeout(whatsNew, 50);
     view(`<section class="hero"><span class="coins">${icon.coin}<b>${S.coins}</b></span>${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section>
-      <section class="menu">${Game.valid(g) ? '<button class="go" data-go="resume">Continue your game</button>' : ''}${S.learned ? '' : `<button class="${Game.valid(g) ? '' : 'go'}" data-go="learn">Learn to play<small>A guided round, about 3 minutes. Earn 50 coins</small></button>`}<button class="${Game.valid(g) || !S.learned ? '' : 'go'}" data-go="play">Play</button>
-      <div class="two"><button data-go="pass">Pass and play<small>Two players, one phone</small></button><button data-go="duel">Pack duel<small>Open two packs and play</small></button></div>
+      <section class="menu">${Game.valid(g) ? '<button class="go" data-go="resume">Continue your game</button>' : ''}${S.learned ? '' : `<button class="${Game.valid(g) ? '' : 'go'}" data-go="learn">Learn to play<small>A guided first night. Earn 50 coins</small></button>`}<button class="${Game.valid(g) || !S.learned ? '' : 'go'}" data-go="play">Play</button>
+      <div class="two"><button data-go="pass">Pass and play<small>2 to 4 players, one phone</small></button><button data-go="duel">Pack duel<small>Open two packs and play</small></button></div>
       <div class="two"><button data-go="packs">Packs<small>${S.packs ? S.packs + ' to open' : PACK_PRICE + ' coins each'}</small></button><button data-go="cards">Cards and decks<small>${a} of ${b} found</small></button></div>
       <div class="two links">${S.learned ? '<button class="ghost" data-go="learn">Replay the lesson</button>' : ''}<button class="ghost" data-go="rules">All the rules</button><button class="ghost" data-go="backup">Back up my cards</button></div></section>`, 'home');
   },
@@ -31,7 +31,7 @@ const go = {
   learn() { last = null; Game.lesson(exit); },
   play() { setup('ai'); }, pass() { setup('pass'); },
   duel() {
-    view(`${top('Pack duel')}<section class="pad"><p>You and your rival each open two packs and play with whatever is inside. It’s free, any families go together, and the packs are just for this game.</p><h2>Rival</h2>${levels()}<button class="go wide" data-duel="1">Open the packs</button></section>`);
+    view(`${top('Pack duel')}<section class="pad"><p>Everyone opens two packs and plays with whatever is inside. It’s free, any families go together, and the packs are just for this game.</p>${rivals()}${levels()}<button class="go wide" data-duel="1">Open the packs</button></section>`);
   },
   packs() {
     const can = S.packs > 0 || S.coins >= PACK_PRICE;
@@ -54,6 +54,8 @@ const go = {
   },
   resume() { const g = loadGame(); if (!Game.valid(g)) return go.home(); last = null; Game.resume(g, exit); },
 };
+async function whatsNew() { S.news = 0; save();
+  if (await sheet(`<h2>Lull has new rules</h2><p>Build a team, steal lanterns, and play against up to three rivals at once. Hours still decide whose turn it is.</p><p>Your cards and coins are all still here. Your old decks have a Dreamer now, and we’ve added a new deck to try.</p><button class="go" data-v="learn">Show me how it works</button><button class="ghost" data-v="x">Later</button>`, { cls: 'mid' }) === 'learn') go.learn(); }
 const hero = () => `<div class="sky">${art({ fam: 'sleep', folk: true, art: 'moon #f6eec2 #c9b26b' }, true)}</div><div class="fan">${['yawning-cat', 'moth-mother', 'bonfire-aunt'].map(id => card(CARD[id])).join('')}</div>`;
 
 function exit(v) {
@@ -62,23 +64,30 @@ function exit(v) {
 }
 
 // ---------- choosing decks ----------
+const rivals = () => `<h2>How many rivals?</h2><div class="pick count" role="radiogroup" aria-label="How many rivals">${[1, 2, 3].map(k => `<button role="radio" aria-checked="${S.rivals === k}" data-rivals="${k}">${k}</button>`).join('')}</div><h2>How sharp are they?</h2>`;
 const levels = () => `<div class="pick lv" role="radiogroup" aria-label="Rival">${Object.entries(LEVELS).map(([k, l]) => `<button role="radio" aria-checked="${S.level === k}" data-level="${k}"><b>${l.name}</b><small>${l.blurb}</small><small>${icon.coin}${l.coins} for a win</small></button>`).join('')}</div>`;
-const allDecks = () => [...S.decks.map(d => ({ ...d, mine: true, ok: !deckIssues(d.cards).length })), ...FAMS.map(f => ({ id: 'lend-' + f, name: FAMILIES[f].name, cards: STARTERS[f], ok: true })).filter(l => l.id === picks.b || !S.decks.some(d => d.cards.slice().sort().join() === l.cards.slice().sort().join()))];
-const mainFam = ids => { const n = {}; ids.forEach(i => { const f = CARD[i].fam; if (f !== 'any') n[f] = (n[f] || 0) + 1; }); return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'any'; };
-const deckPick = (key, sel) => `<div class="pick dk" role="radiogroup" aria-label="Deck">${allDecks().map(d => `<button role="radio" aria-checked="${d.id === sel}" data-deck="${key}" data-id="${esc(d.id)}" ${d.ok ? '' : 'disabled'} class="${mainFam(d.cards)}"><span class="pic">${face(mainFam(d.cards))}</span><b>${esc(d.name)}</b><small>${!d.ok ? 'Not finished' : d.mine ? 'Yours' : 'Borrowed'}</small></button>`).join('')}</div>`;
+const ok = d => !deckIssues(d).length, key = d => d.dreamer + d.cards.slice().sort().join();
+const allDecks = () => [...S.decks.map(d => ({ ...d, mine: true, ok: ok(d) })), ...FAMS.map(f => ({ id: 'lend-' + f, name: FAMILIES[f].name, ...STARTERS[f], ok: true })).filter(l => !S.decks.some(d => key(d) === key(l)))];
+const deckPick = sel => `<div class="pick dk" role="radiogroup" aria-label="Deck">${allDecks().map(d => `<button role="radio" aria-checked="${d.id === sel}" data-deck="a" data-id="${esc(d.id)}" ${d.ok ? '' : 'disabled'} class="${mainFam(d.cards)}"><span class="pic">${face(mainFam(d.cards))}</span><b>${esc(d.name)}</b><small>${!d.ok ? 'Not finished' : d.mine ? 'Yours' : 'Borrowed'}</small></button>`).join('')}</div>`;
+let seats = 2, seat = [];
 function setup(mode) {
-  const D = allDecks(), ok = id => D.some(d => d.id === id && d.ok);
-  if (!ok(picks.a)) picks.a = ok(S.active) ? S.active : D.find(d => d.ok).id; if (!ok(picks.b)) picks.b = 'lend-moth';
-  view(`${top(mode === 'ai' ? 'Play' : 'Pass and play')}<section class="pad"><h2>${mode === 'ai' ? 'Your deck' : 'Player 1’s deck'}</h2>${deckPick('a', picks.a)}${mode === 'ai' ? `<h2>Rival</h2>${levels()}` : `<h2>Player 2’s deck</h2>${deckPick('b', picks.b)}<p>Games with a friend don’t earn coins.</p>`}<button class="go wide" data-begin="${mode}">Start</button></section>`);
+  const D = allDecks().filter(d => d.ok), has = id => D.some(d => d.id === id);
+  if (!has(picks.a)) picks.a = has(S.active) ? S.active : D[0].id; for (let i = 0; i < 4; i++) if (!has(seat[i])) seat[i] = D[i % D.length].id;
+  view(`${top(mode === 'ai' ? 'Play' : 'Pass and play')}<section class="pad">${mode === 'ai' ? `<h2>Your deck</h2>${deckPick(picks.a)}${rivals()}${levels()}`
+    : `<h2>How many players?</h2><div class="pick count" role="radiogroup" aria-label="Players">${[2, 3, 4].map(k => `<button role="radio" aria-checked="${seats === k}" data-seats="${k}">${k}</button>`).join('')}</div><h2>Choose decks</h2>${[...Array(seats)].map((_, i) => `<label class="seat">Player ${i + 1}<select data-seat="${i}">${D.map(d => `<option value="${esc(d.id)}" ${seat[i] === d.id ? 'selected' : ''}>${esc(d.name)}${d.mine ? '' : ' (borrowed)'}</option>`).join('')}</select></label>`).join('')}<p>Games with friends don’t earn coins.</p>`}<button class="go wide" data-begin="${mode}">Start</button></section>`);
+  $$('[data-seat]').forEach(x => x.onchange = () => seat[x.dataset.seat] = x.value);
 }
+/** Computer rivals: a different family each, named after their Dreamer. */
+const foes = (n, mine) => { const f = FAMS.slice().sort(() => Math.random() - .5).sort((a, b) => (a === mine) - (b === mine)).slice(0, n); return f.map(k => { const two = DREAMERS.filter(d => d.fam === k); return { dreamer: two[(Math.random() * 2) | 0], cards: STARTERS[k].cards.map(i => CARD[i]) }; }); };
 function begin(mode) {
-  const get = id => allDecks().find(d => d.id === id).cards, a = picks.a, b = picks.b;
-  last = () => { const f = FAMS[(Math.random() * 4) | 0], foe = mode === 'ai' ? STARTERS[f] : get(b); Game.start({ decks: [real(get(a)), mode === 'ai' ? foe.map(i => CARD[i]) : real(foe)], mode, level: S.level, names: mode === 'ai' ? ['You', LEVELS[S.level].name] : ['Player 1', 'Player 2'] }, exit); };
-  if (mode === 'ai') { S.active = S.decks.some(d => d.id === a) ? a : S.active; save(); } last();
+  const get = id => allDecks().find(d => d.id === id);
+  if (mode === 'ai') { const d = get(picks.a), n = S.rivals; if (d.mine) S.active = d.id; save(); last = () => { const F = foes(n, mainFam(d.cards)); Game.start({ decks: [real(d), ...F], mode, level: S.level, names: ['You', ...F.map(x => x.dreamer.name)] }, exit); }; }
+  else { const D = seat.slice(0, seats).map(get); last = () => Game.start({ decks: D.map(real), mode, names: D.map((_, i) => 'Player ' + (i + 1)) }, exit); }
+  last();
 }
 function duel() {
-  last = () => { const two = () => [...openPack(Math.random), ...openPack(Math.random)], m = two(), t = two();
-    reveal(m.map(x => ({ ...x, back: 0 })), null, () => Game.start({ decks: [m, t].map(p => p.map(x => ({ ...CARD[x.id], moon: x.moonlit }))), mode: 'ai', level: S.level, names: ['You', LEVELS[S.level].name], kind: 'duel' }, exit)); };
+  const n = S.rivals; last = () => { const two = () => [...openPack(Math.random), ...openPack(Math.random)], D = DREAMERS.slice().sort(() => Math.random() - .5), m = two(), full = (p, i) => ({ dreamer: D[i], cards: p.map(x => ({ ...CARD[x.id], moon: x.moonlit })) });
+    reveal(m.map(x => ({ ...x, back: 0 })), null, () => Game.start({ decks: [full(m, 0), ...[...Array(n)].map((_, i) => full(two(), i + 1))], mode: 'ai', level: S.level, names: ['You', ...D.slice(1, n + 1).map(d => d.name)], kind: 'duel' }, exit)); };
   last();
 }
 
@@ -95,28 +104,28 @@ function reveal(p, to, then) {
 // ---------- collection and decks ----------
 let fam = 'all';
 const tabs = () => `<div class="tabs" role="group" aria-label="Family">${['all', ...FAMS, 'any'].map(f => `<button data-fam="${f}" aria-pressed="${fam === f}">${f === 'all' ? 'All' : FAMILIES[f].name}</button>`).join('')}</div>`;
-const shown = () => CARDS.filter(c => fam === 'all' || c.fam === fam).sort((a, b) => fam === 'all' ? 0 : a.h - b.h);
+const shown = (d = true) => [...(d ? DREAMERS : []), ...CARDS].filter(c => fam === 'all' || c.fam === fam).sort((a, b) => (b.type === 'dreamer') - (a.type === 'dreamer') || (fam === 'all' ? 0 : a.h - b.h));
 function collection(keep) {
   const y = scrollY, [a, b] = progress(), sx = $('.tabs')?.scrollLeft || 0;
-  view(`${top('Cards and decks')}<section class="pad"><h2>My decks</h2><div class="decks">${S.decks.map(d => `<button class="fam ${mainFam(d.cards)}" data-edit="${esc(d.id)}"><span class="pic">${face(mainFam(d.cards))}</span><span><b>${esc(d.name)}</b>${deckIssues(d.cards)[0] || 'Ready to play'}</span></button>`).join('')}<button data-edit="new">Make a new deck</button></div><h2>${a} of ${b} cards</h2>${tabs()}<div class="grid">${shown().map(c => { const n = owned(c.id); return `<button data-card="${c.id}" class="${n ? '' : 'none'}" aria-label="${esc(label(c))} You have ${n}.">${card(c, { moon: isMoon(c.id) })}<small>${n ? `Have ${n}` : `${icon.coin}${RARITY[c.r].cost}`}</small></button>`; }).join('')}</div></section>`);
+  view(`${top('Cards and decks')}<section class="pad"><h2>My decks</h2><div class="decks">${S.decks.map(d => `<button class="fam ${mainFam(d.cards)}" data-edit="${esc(d.id)}"><span class="pic">${face(mainFam(d.cards))}</span><span><b>${esc(d.name)}</b>${deckIssues(d)[0] || 'Ready to play'}</span></button>`).join('')}<button data-edit="new">Make a new deck</button></div><h2>${a} of ${b} cards</h2>${tabs()}<div class="grid">${shown().map(c => { const n = owned(c.id); return `<button data-card="${c.id}" class="${n ? '' : 'none'}" aria-label="${esc(label(c))} You have ${n}.">${card(c, { moon: isMoon(c.id) })}<small>${n ? `Have ${n}` : `${icon.coin}${RARITY[c.r].cost}`}</small></button>`; }).join('')}</div></section>`);
   if (keep) { scrollTo(0, y); $('.tabs').scrollLeft = sx; }
 }
 async function look(id) {
   const c = CARD[id], n = owned(id), cost = RARITY[c.r].cost;
-  const v = await showCard(c, { moon: isMoon(id), note: `You have ${n} of ${MAX_COPIES}`, more: n < MAX_COPIES ? `<button class="go" data-v="buy" ${S.coins < cost ? 'disabled' : ''}>Get ${n ? 'another' : 'this card'} for ${cost} coins</button>` : '' });
+  const v = await showCard(c, { moon: isMoon(id), note: c.type === 'dreamer' ? n ? 'Yours' : 'Not yours yet' : `You have ${n} of ${MAX_COPIES}`, more: n < maxOf(id) ? `<button class="go" data-v="buy" ${S.coins < cost ? 'disabled' : ''}>Get ${n ? 'another' : 'this card'} for ${cost} coins</button>` : '' });
   if (v === 'buy' && buyCard(id)) { toast(`${c.name} is yours.`); collection(true); }
 }
 let D = null;
 function edit(id) {
-  if (id === 'new') { D = { id: 'd' + Date.now(), name: 'Deck ' + (S.decks.length + 1), cards: [] }; S.decks.push(D); save(); } else D = S.decks.find(d => d.id === id);
+  if (id === 'new') { D = { id: 'd' + Date.now(), name: 'Deck ' + (S.decks.length + 1), dreamer: DREAMERS.find(d => owned(d.id))?.id || null, cards: [] }; S.decks.push(D); save(); } else D = S.decks.find(d => d.id === id);
   if (D) builder();
 }
 function builder(keep) {
-  const y = scrollY, sx = $('.tabs')?.scrollLeft || 0, cnt = id => D.cards.filter(x => x === id).length, iss = deckIssues(D.cards), curve = [1, 2, 3, 4, 5, 6].map(h => D.cards.filter(i => CARD[i].h === h).length), mx = Math.max(4, ...curve);
-  const list = shown().filter(c => owned(c.id));
+  const y = scrollY, sx = $('.tabs')?.scrollLeft || 0, cnt = id => D.cards.filter(x => x === id).length, iss = deckIssues(D), curve = [1, 2, 3, 4, 5, 6].map(h => D.cards.filter(i => CARD[i].h === h).length), mx = Math.max(4, ...curve);
+  const list = shown(false).filter(c => owned(c.id));
   view(`${top('Edit deck', 'cards', false)}<section class="pad build"><label for="dname">Name</label><input id="dname" maxlength="24" value="${esc(D.name)}">
     <div class="sum"><div><b class="big">${D.cards.length}<i>/${DECK_SIZE}</i></b><p>${iss.join(' ') || 'Ready to play.'}</p></div><div class="curve" role="img" aria-label="Cards by hours: ${curve.map((n, i) => `${i + 1}h ${n}`).join(', ')}">${curve.map((n, i) => `<span><u style="height:${n / mx * 100}%"></u>${i + 1}h</span>`).join('')}</div></div>
-    <div class="two"><button data-b="fill" ${D.cards.length >= DECK_SIZE ? 'disabled' : ''}>Fill it for me</button><button data-b="del">Delete deck</button></div>${tabs()}
+    <div class="two"><button data-b="fill" ${D.cards.length >= DECK_SIZE ? 'disabled' : ''}>Fill it for me</button><button data-b="del">Delete deck</button></div><h2>Dreamer</h2><div class="dreamers">${DREAMERS.filter(d => owned(d.id)).map(d => `<button data-dreamer="${d.id}" aria-pressed="${D.dreamer === d.id}" aria-label="${esc(label(d))}">${card(d)}</button>`).join('')}</div><p>${D.dreamer ? `<b>${CARD[D.dreamer].name}.</b> ${ruleHTML(CARD[D.dreamer])}` : 'Every deck needs a leader.'}</p><h2>Cards</h2>${tabs()}
     <div class="grid">${list.map(c => { const n = cnt(c.id); return `<div class="cell ${n ? 'in' : ''}"><button data-peek="${c.id}" aria-label="${esc(label(c))}">${card(c, { moon: isMoon(c.id) })}</button><div class="step"><button data-b="less" data-id="${c.id}" ${n ? '' : 'disabled'} aria-label="Remove ${c.name}">−</button><b>${n}/${owned(c.id)}</b><button data-b="more" data-id="${c.id}" ${n >= owned(c.id) || D.cards.length >= DECK_SIZE ? 'disabled' : ''} aria-label="Add ${c.name}">+</button></div></div>`; }).join('') || '<p>You don’t have any of these yet.</p>'}</div></section>`);
   if (keep) { scrollTo(0, y); $('.tabs').scrollLeft = sx; }
   $('#dname').oninput = e => { D.name = e.target.value.trim() || 'Deck'; save(); };
@@ -126,7 +135,7 @@ async function build(b, id) {
   if (b === 'del') { if (await sheet(`<h2>Delete ${esc(D.name)}?</h2><p>You keep all the cards.</p><button class="go" data-v="y">Delete deck</button><button class="ghost" data-v="n">Keep it</button>`, { cls: 'mid' }) !== 'y') return; S.decks = S.decks.filter(d => d !== D); save(); return collection(); }
   if (b === 'fill') { // the two families you're using (or own most of), spread across the hours
     const own = {}; for (const c of CARDS) if (c.fam !== 'any') own[c.fam] = (own[c.fam] || 0) + owned(c.id);
-    const used = [...new Set(D.cards.map(i => CARD[i].fam).filter(f => f !== 'any'))]; for (const f of Object.keys(own).sort((a, b) => own[b] - own[a])) if (used.length < 2 && !used.includes(f)) used.push(f);
+    const used = [...new Set([...(D.dreamer ? [D.dreamer] : []), ...D.cards].map(i => CARD[i].fam).filter(f => f !== 'any'))]; for (const f of Object.keys(own).sort((a, b) => own[b] - own[a])) if (used.length < 2 && !used.includes(f)) used.push(f);
     const want = { 1: 4, 2: 6, 3: 6, 4: 4, 5: 3, 6: 2 };
     while (D.cards.length < DECK_SIZE) { const n = h => D.cards.filter(i => CARD[i].h === h).length, pool = CARDS.filter(c => (c.fam === 'any' || used.includes(c.fam)) && D.cards.filter(i => i === c.id).length < owned(c.id)); if (!pool.length) break;
       pool.sort((a, b) => (want[b.h] - n(b.h)) / want[b.h] - (want[a.h] - n(a.h)) / want[a.h] || (a.fam !== used[0]) - (b.fam !== used[0])); D.cards.push(pool[0].id); }
@@ -136,19 +145,23 @@ async function build(b, id) {
 }
 
 // ---------- rules ----------
-const rulesHTML = () => `<div class="demo">${card(CARD['yawning-cat'], { size: 'big' })}<p>Every character has a <b>Waking</b> self at one end and a <b>Dreaming</b> self at the other. The number at each end is its <b>Glow</b>. The clock number is its cost in <b>hours</b>.</p></div>
-  <h3>The goal</h3><p>There are two places, the Porch and the Attic. When the Bell rings, the side with more Glow at a place wins its lanterns: 1 in round one, 2 in round two, 3 in round three. Most lanterns wins. If it’s tied, more Glow in the last round wins.</p>
-  <h3>Whose turn is it?</h3><p>Everything costs hours and moves your marker round the dial. Whoever is <b>further behind</b> goes next. If you’re level, it’s whoever didn’t just go.</p>
-  <h3>On your turn, do one thing</h3><dl><dt>Play a card</dt><dd>Costs the hours on it. Each side can have four Folk at a place. Moments happen once, then they’re gone.</dd><dt>Lull, 2 hours</dt><dd>One of your waking Folk turns over a rival at the same place with equal or less Glow.</dd><dt>Rest, 1 hour</dt><dd>Draw a card. You can hold nine.</dd><dt>Done</dt><dd>Stop for this round.</dd></dl>
-  <h3>Turning over</h3><p>Awake, then dreaming, then gone. Dreaming Folk still count their Glow, but they can’t lull.</p>
-  <h3>The Bell</h3><p>It rings when both players reach 12. Lanterns are won, everyone turns over, and you both draw 3. Hours past 12 come off your next round, and you start 1 hour later for each place you won.</p>
-  <h3>With paper cards</h3><p>It’s the same game. Turn the real card upside down when a Folk falls asleep, and use any clock face and two coins for the dial. Decks are 24 cards, two of each at most, from up to two families plus Neutral.</p>`;
+const rulesHTML = () => `<h3>The goal</h3><p>Everyone starts with 5 lanterns. Steal them from your rivals. The first to 9 wins. If nobody gets there in 4 nights, whoever has the most wins. A tie goes to whoever has more waking Glow. Nobody is ever knocked out.</p>
+  <div class="demo">${card(CARD['stairwell-ghost'], { size: 'big' })}<p><b>Folk</b> have a waking self and a dreaming self. The number is their <b>Glow</b>, how strong they are. Only the half that’s the right way up counts, and each half can do different things. The clock shows the cost in <b>hours</b>.</p></div>
+  <h3>Whose turn is it?</h3><p>Everything costs hours and moves you along the clock. Whoever is <b>furthest behind</b> goes next. If you’re level, it’s whoever has waited longest.</p>
+  <h3>On your turn, do one thing</h3><dl><dt>Play a card</dt><dd>Costs the hours on it. You can have six Folk and three Keepsakes at home.</dd><dt>Raid with a ready Folk</dt><dd><b>Fight</b> a rival’s Folk for 1 hour, or <b>steal</b> a lantern for 2 hours. The Folk is then tired.</dd><dt>Wake a Folk, 2 hours</dt><dd>Turn one of your dreaming Folk the right way up.</dd><dt>Use your Dreamer</dt><dd>Once a day. Costs the hours on it.</dd><dt>Rest, 1 hour</dt><dd>Draw a card. You can hold nine.</dd></dl>
+  <h3>Fighting</h3><p>Compare Glow. The weaker one is beaten, and in a tie both are. A waking Folk that’s beaten falls asleep. A dreaming one is gone.</p>
+  <h3>Stealing</h3><p>You can’t steal from someone who has a <b>Guard</b>, awake or dreaming, if that half has the shield. Beat it first. Whoever is robbed gets 1 hour back and closes their <b>shutters</b>: nobody can rob them again until they’ve had a turn.</p>
+  <h3>Midnight</h3><p>When you pass 12, it’s your Midnight. Draw 3 cards, all your Folk are ready, and your Dreamer can be used again. Folk arrive tired, so most can raid from your next Midnight. Dreaming Folk can’t raid unless they <b>Sleepwalk</b>.</p>
+  <h3>Kinds of card</h3><dl><dt>Folk</dt><dd>Your team. They stay until they’re beaten twice.</dd><dt>Moment</dt><dd>Happens once.</dd><dt>Keepsake</dt><dd>Stays and keeps helping.</dd><dt>Alarm</dt><dd>Goes off later. Everyone can see when. It rings once every player has reached that hour.</dd><dt>Dreamer</dt><dd>Your leader. One for each deck.</dd></dl>
+  <h3>With paper cards</h3><p>It’s the same game. Turn a Folk upside down when it falls asleep, and sideways when it’s tired. Use a clock face or a strip of paper numbered 1 to 12 with a coin for each player. Put Alarms beside it with a coin on their hour. Use beads for lanterns. If you run out of cards, shuffle your discards. Decks are 24 cards and a Dreamer, two of each at most, from up to two families plus Neutral.</p>`;
 
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || $('.game')) return; const d = b.dataset;
   if (d.go) return go[d.go]();
   if (d.starter) { chooseStarter(d.starter); picks = {}; return go.learn(); }
   if (d.level) { S.level = d.level; save(); $$('[data-level]').forEach(x => x.setAttribute('aria-checked', x === b)); return; }
+  if (d.rivals) { S.rivals = +d.rivals; save(); $$('[data-rivals]').forEach(x => x.setAttribute('aria-checked', x === b)); return; }
+  if (d.seats) { seats = +d.seats; return setup('pass'); } if (d.dreamer) { D.dreamer = d.dreamer; save(); return builder(true); }
   if (d.deck) { picks[d.deck] = d.id; $$(`[data-deck="${d.deck}"]`).forEach(x => x.setAttribute('aria-checked', x === b)); return; }
   if (d.begin) return begin(d.begin); if (d.duel) return duel(); if (d.card) return look(d.card); if (d.edit) return edit(d.edit); if (d.peek) return showCard(CARD[d.peek], { moon: isMoon(d.peek) });
   if (d.b) return build(d.b, d.id); if (d.fam) { fam = d.fam; return $('.build') ? builder(true) : collection(true); }

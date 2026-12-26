@@ -1,279 +1,230 @@
-// The match screen. It never decides rules: it asks engine.js what is allowed and shows what happened.
+// The match screen, for 2 to 4 players. It never decides rules: it asks engine.js what is allowed and shows what happened.
 import * as E from './engine.js';
 import { LEVELS } from './ai.js';
-import { $, $$, card, sheet, toast, wait, hrs, icon, ruleHTML, showCard, esc, label } from './ui.js';
+import { CARD } from './cards.js';
+import { $, $$, card, sheet, toast, wait, hrs, icon, ruleHTML, showCard, badge, esc, label } from './ui.js';
 import { art } from './art.js';
 import { S, save, saveGame, reward, LOSS_COINS } from './store.js';
 import * as L from './lesson.js';
 
 let G = null, alive = 0;
-const root = () => $('#app'), H = 12;
-const other = v => 1 - v, mine = () => G.s.cur === G.me && !G.busy && !G.s.over && (G.mode === 'pass' || G.s.cur === 0);
-const them = () => G.names[other(G.me)];
-const store = () => G.lesson || saveGame({ v: 1, s: { ...G.s, ev: null }, mode: G.mode, level: G.level, names: G.names, me: G.me, log: G.log.slice(-40), kind: G.kind });
+const root = () => $('#app'), COLORS = ['#ffd042', '#ff8fa8', '#66d6c6', '#bda4ff'];
+const me = () => G.s.p[G.me], myTurn = () => G.s.cur === G.me && !G.busy && !G.s.over;
+const store = () => G.lesson || saveGame({ v: 2, s: { ...G.s, ev: null }, mode: G.mode, level: G.level, names: G.names, me: G.me, log: G.log.slice(-60), since: G.since, kind: G.kind });
+const N = i => i === G.me ? 'you' : esc(G.names[i]), Cap = s => s[0].toUpperCase() + s.slice(1), V = (i, v) => `${N(i)} ${i === G.me ? v : v + 's'}`, own = i => i === G.me ? 'your' : `${esc(G.names[i])}’s`;
+const oclock = t => t % 12 || 12, find = id => { for (let i = 0; i < G.s.p.length; i++) { const f = G.s.p[i].team.find(f => f.id === id); if (f) return { i, f }; } return null; };
 
+/** decks: [{ dreamer, cards }] of cards; names: one each. mode: 'ai' (you are seat 0) or 'pass'. */
 export function start({ decks, mode, level, names, kind }, exit) {
-  const s = E.newGame(decks[0], decks[1], Math.random, { first: Math.random() < .5 ? 0 : 1 });
-  G = { s, mode, level, names, kind, me: mode === 'pass' ? s.cur : 0, sel: null, pend: null, busy: false, log: [], exit };
-  begin(true);
+  const s = E.newGame(decks, Math.random, { first: (Math.random() * decks.length) | 0 });
+  open({ s, mode, level, names, kind, me: mode === 'pass' ? s.cur : 0, log: [], since: names.map(() => []), exit });
 }
-/** The guided first round, which then carries on as a normal game against Dozy. */
 export function lesson(exit) {
-  const s = E.newGame(L.DECKS[0], L.DECKS[1], Math.random); [0, 1].forEach(i => { s.p[i].hand = L.HANDS[i].slice(); s.p[i].dn = s.p[i].deck.length; });
-  G = { s, mode: 'ai', level: 'easy', names: ['You', LEVELS.easy.name], me: 0, sel: null, pend: null, busy: false, log: [], exit, lesson: { i: 0, script: L.RIVAL.slice() } };
-  begin(false);
+  const s = E.newGame(L.DECKS.map(d => ({ dreamer: CARD[d.dreamer], cards: d.cards })), Math.random);
+  s.p.forEach((q, i) => { q.hand = L.HANDS[i].slice(); q.deck = L.DECKS[i].cards.slice(); q.dn = q.deck.length; q.t = L.START; });
+  open({ s, mode: 'ai', level: 'easy', names: ['You', 'Dozy'], me: 0, log: [], since: [[], []], exit, lesson: { i: 0, script: L.RIVAL.slice() } });
 }
-export function resume(d, exit) { G = { ...d, sel: null, pend: null, busy: false, exit }; begin(false); }
-export const valid = d => d?.v === 1 && d.s?.p?.length === 2 && !d.s.over && d.s.p[0].l && Array.isArray(d.log);
-
-async function begin(fresh) {
-  const run = ++alive; if (G.mode === 'ai') G.think = LEVELS[G.level].make(Math.random);
-  layout(); render(); store();
-  if (G.mode === 'pass') await cover();
-  else if (fresh) { G.busy = true; render(); await sheet(`<h2>${G.s.cur ? esc(G.names[1]) + ' goes first' : 'You go first'}</h2><p>After that, whoever is further behind on the dial takes the next turn.</p><button class="go" data-v="ok">Start</button>`, { cls: 'mid', dismiss: false }); G.busy = false; render(); }
-  if (run === alive) step(run);
-}
-export function leave() { alive++; G = null; }
-
-function layout() {
-  root().innerHTML = `<main class="game">
-    <header><button class="sq" id="g-menu" aria-label="Menu">${icon.menu}</button><div class="who them"><b></b><span class="cards"></span></div><div class="round"></div><div class="pts them"></div></header>
-    <section class="board">${[0, 1].map(pl => `<div class="place p${pl}"><div class="side them" data-side="them" data-pl="${pl}"></div><button class="drop" data-drop="${pl}"><b></b></button><div class="side us" data-side="us" data-pl="${pl}"></div></div>`).join('')}
-      <div class="hub"><div class="score s0"></div><div id="dial"></div><div class="score s1"></div></div></section>
-    <section class="tray"><div class="info" aria-live="polite"></div><div class="hand"></div>
-      <footer><div class="who us"><b></b></div><div class="pts us"></div><button id="g-rest">Rest <i>1h</i><small>Draw a card</small></button><button id="g-done">Done<small>End round</small></button></footer></section></main>`;
-  $('#g-menu').onclick = menu; $('#g-rest').onclick = () => { if (!mine() || G.lesson) return; if (!E.canRest(G.s)) return toast(G.s.p[G.me].dn ? 'Your hand is full.' : 'Your deck is empty.'); act({ k: 'rest' }); };
-  $('#g-done').onclick = done; $('.board').onclick = onBoard; $('.hand').onclick = onHand; $('.info').onclick = onInfo;
-}
-async function done() {
-  if (!mine() || G.lesson && !now()?.done) return; const left = H - G.s.p[G.me].t;
-  if (left > 2 && await sheet(`<h2>End your round?</h2><p>You still have ${hrs(left)}. ${esc(G.names[other(G.me)])} can use all of theirs.</p><button class="go" data-v="y">End my round</button><button class="ghost" data-v="n">Keep playing</button>`, { cls: 'mid' }) !== 'y') return;
-  if (mine()) act({ k: 'done' });
-}
+export function resume(d, exit) { open({ ...d, exit }); }
+export const valid = d => { try { return d?.v === 2 && d.s.p.length === d.names.length && !d.s.over && d.s.p.every(q => q.dr && Array.isArray(q.team)) && Array.isArray(d.log) && Array.isArray(d.since); } catch { return false; } };
+function open(g) { G = { sel: null, tgt: null, busy: false, news: null, hit: [], ...g }; const run = ++alive; if (G.mode === 'ai') G.think = LEVELS[G.level].make(Math.random); layout(); loop(run, true); }
+export const leave = () => { alive++; G = null; root().innerHTML = ''; };
 
 // ---------- drawing ----------
-const sum = (i, pl) => E.total(G.s, i, pl);
-function render(s = G.s) {
-  const me = G.me, op = other(me), my = mine(), g = $('.game'); if (!g) return;
-  const sel = G.sel, c = sel?.type === 'hand' ? s.p[me].hand[sel.i] : null;
-  g.classList.toggle('my', my);
-  $('.who.them b').textContent = G.names[op]; $('.who.us b').textContent = G.names[me];
-  $('.who.them .cards').textContent = `${s.p[op].hand.length} in hand`;
-  $('.pts.them').innerHTML = icon.lantern + s.p[op].pts; $('.pts.us').innerHTML = icon.lantern + s.p[me].pts;
-  $('.pts.them').setAttribute('aria-label', s.p[op].pts + ' lanterns'); $('.pts.us').setAttribute('aria-label', s.p[me].pts + ' lanterns');
-  $('.round').textContent = `Round ${Math.min(s.bell + 1, 3)} of 3`;
-  const aim = aims();
-  for (const pl of [0, 1]) {
-    side($(`.side.them[data-pl="${pl}"]`), s, op, pl, aim, sel); side($(`.side.us[data-pl="${pl}"]`), s, me, pl, aim, sel);
-    const a = E.total(s, op, pl), b = E.total(s, me, pl), v = s.c.value[Math.min(s.bell, 2)];
-    $('.score.s' + pl).innerHTML = `<p class="${a > b ? 'win' : ''}"><small>Them</small><b>${a}</b></p><span>${E.PLACES[pl]}<i>${icon.lantern}${v}</i></span><p class="${b > a ? 'win' : ''}"><small>You</small><b>${b}</b></p>`;
-    $('.score.s' + pl).setAttribute('aria-label', `${E.PLACES[pl]}: you ${b}, opponent ${a}. Worth ${v}.`);
-    const dr = $(`[data-drop="${pl}"]`), can = my && c && !G.pend && placeable(c, pl); dr.classList.toggle('on', !!can); dr.tabIndex = can ? 0 : -1; $('b', dr).innerHTML = can ? preview(s, c, pl) : '';
-  }
-  dial(s, c ? c.h : sel?.type === 'folk' ? s.c.lullCost : 0);
-  const hand = $('.hand'), n = s.p[me].hand.length; hand.style.setProperty('--n', n);
-  const hidden = G.hide; hand.innerHTML = s.p[me].hand.map((x, i) => `<button class="hc ${sel?.type === 'hand' && sel.i === i ? 'sel' : ''}" data-i="${i}" data-cid="${hidden ? '' : x.id}" style="--i:${i}" aria-label="${hidden ? 'Hidden card' : esc(label(x))}">${hidden ? '' : card(x, { moon: x.moon })}</button>`).join('') || '<p>No cards in hand. Rest to draw one.</p>';
-  $('#g-rest').disabled = $('#g-done').disabled = !my || !!G.pend; info(c); coach();
+function layout() {
+  root().innerHTML = `<div class="game n${G.s.p.length}"><header><button class="sq" id="g-menu" aria-label="Game menu">${icon.menu}</button><p id="g-day"></p></header><div id="table"></div><div class="tray"><div class="info" aria-live="polite"></div><div class="hand"></div><footer><button id="g-power"></button><button id="g-rest"></button></footer></div></div>`;
+  $('#g-menu').onclick = menu; $('.game').addEventListener('click', tap);
 }
-// What playing c at pl would do to the contest there.
-function preview(s, c, pl) {
-  const t = E.clone(s), me = G.me; if (c.folk) t.p[me].b[pl].push({ c, z: false, id: -1 }); else t.p[me].l[pl].push(c);
-  const a = E.total(s, me, pl), b = E.total(t, me, pl), d = b - E.total(t, other(me), pl);
-  return `${E.PLACES[pl]}: ${a} → ${b}<small>${lead(d)}</small>`;
+const status = j => { const r = E.raidable(G.s, j); return G.s.p[j].shut ? ['shut', 'Shut'] : !r.home && G.s.p[j].team.some(E.isGuard) ? ['grd', 'Guarded'] : ['open', 'Open']; };
+function tile(i, f, aims) {
+  const g = E.glow(G.s, i, f), base = f.z ? f.c.d : f.c.w, ids = G.seen || {}, was = ids[f.id];
+  const cls = [f.c.fam, f.z && 'z', !f.r && 'tired', was === undefined && 'new', was !== undefined && was !== f.z && 'flipd', G.hit.includes(f.id) && 'hit', G.sel?.id === f.id && 'sel', aims.ids.has(f.id) && 'aim', G.tgt?.id === f.id && 'tgt'].filter(Boolean).join(' ');
+  return `<button class="folk ${cls}" data-id="${f.id}" aria-label="${esc(f.c.name)}, ${f.z ? 'dreaming' : 'awake'}, Glow ${g}${E.isGuard(f) ? ', Guard' : ''}${f.r ? '' : ', tired'}">${art(f.c, f.z, f.c.moon ? 'moonlit' : 'town')}${badge(f.z, g, g > base ? 'up' : '')}${E.isGuard(f) ? icon.guard : ''}${f.z ? '<i class="zz">z</i>' : ''}${f.r ? '' : '<em>Tired</em>'}<u>${f.c.name}</u></button>`;
 }
-const lead = d => d > 0 ? `Ahead by ${d}` : d < 0 ? `Behind by ${-d}` : 'Tied';
-const standing = () => [0, 1].map(pl => `${E.PLACES[pl]}: ${lead(sum(G.me, pl) - sum(other(G.me), pl)).toLowerCase()}`).join('. ') + '.';
-const placeable = (c, pl) => (c.folk || c.fx.linger) && (!c.folk || G.s.p[G.me].b[pl].length < G.s.c.slots);
-// Which Folk can be tapped right now as a target.
+function home(i, aims) {
+  const q = G.s.p[i], mine = i === G.me, [k, txt] = status(i);
+  return `<section class="house ${mine ? 'mine' : ''} ${G.s.cur === i && !G.s.over ? 'turn' : ''}" style="--c:${COLORS[i]}"><button class="who ${aims.homes.has(i) ? 'aim' : ''} ${G.tgt && !G.tgt.id && G.tgt.i === i ? 'tgt' : ''} ${G.hit.includes('h' + i) ? 'hit' : ''}" data-home="${i}" aria-label="${mine ? 'You' : esc(G.names[i])}: ${q.L} lanterns, ${txt}, ${q.hand.length} cards"><b class="nm">${mine && G.mode === 'ai' ? 'You' : esc(G.names[i])}</b><span class="lt">${icon.lantern}<b>${q.L}</b></span><span class="st ${k}">${txt}</span></button>
+    <div class="team ${q.team.length < 4 ? 'few' : ''}">${q.team.map(f => tile(i, f, aims)).join('') || `<p>${mine ? 'Your Folk will live here.' : 'Nobody home yet.'}</p>`}</div>${q.keep.length ? `<div class="keeps">${q.keep.map((c, k) => `<button data-keep="${i}-${k}" aria-label="${esc(label(c))}">${art(c, false)}</button>`).join('')}</div>` : ''}</section>`;
+}
+function track() { // the clock, laid out flat: whoever is furthest left goes next
+  const s = G.s, lo = E.now(s), W = 14, col = t => Math.min(t - lo, W - 1), x = t => (col(t) + .8) / (W + .3) * 100, at = {}, many = {}; let o = ''; s.p.forEach(q => many[col(q.t)] = (many[col(q.t)] || 0) + 1);
+  for (let t = lo; t < lo + W; t++) o += `<i class="${t && t % 12 === 0 ? 'mid12' : ''}" style="left:${x(t)}%">${oclock(t)}</i>`;
+  s.p.map((q, i) => ({ i, t: q.t, w: q.wait })).sort((a, b) => a.t - b.t || a.w - b.w).forEach(({ i, t }) => { const k = at[col(t)] = (at[col(t)] ?? -1) + 1, m = many[col(t)] > 1; o += `<b class="pin ${m ? 'few' : ''} ${i === s.cur && !s.over ? 'nx' : ''}" style="left:${x(t)}%;--c:${COLORS[i]};--x:${k % 2};--y:${k >> 1}">${i === G.me && G.mode === 'ai' ? m ? 'Y' : 'You' : esc(G.names[i].replace(/^Player /, '')[0])}</b>`; });
+  const c = cost(); if (c && myTurn()) o += `<b class="pin gh" style="left:${x(me().t + c)}%;--c:${COLORS[G.me]}"></b>`;
+  for (const a of s.al) o += `<span class="alm" style="left:${x(Math.max(a.at, lo))}%">${icon.bell}</span>`;
+  return `<button class="track" data-track="1" aria-label="The clock. ${s.p.map((q, i) => `${i === G.me ? 'You are' : esc(G.names[i]) + ' is'} at ${oclock(q.t)}`).join(', ')}."><span class="rail"></span>${o}</button>`;
+}
+const cost = () => { const x = G.sel; if (!x) return 0; if (x.k === 'card') return me().hand[x.i]?.h; if (x.k === 'power') return me().dr.h; return G.tgt ? E.raidCost(G.s, G.tgt.i, !!G.tgt.id) : 0; };
+/** What can be tapped as a target right now. */
 function aims() {
-  if (!mine()) return []; const s = G.s, me = G.me;
-  if (G.pend) return G.pend.t.list.map(x => s.p[G.pend.t.i].b[x.pl][x.k].id);
-  if (G.sel?.type === 'folk') { const f = s.p[me].b[G.sel.pl].find(x => x.id === G.sel.id); return f && !f.z ? E.lullable(s, G.sel.pl, f).map(k => s.p[other(me)].b[G.sel.pl][k].id) : []; }
-  return [];
+  const o = { ids: new Set(), homes: new Set() }, x = G.sel; if (!x || !myTurn()) return o;
+  if (x.k === 'folk') { const f = me().team.find(f => f.id === x.id); if (f && E.canRaid(f)) G.s.p.forEach((_, j) => { if (j === G.me) return; const r = E.raidable(G.s, j); r.ids.forEach(i => o.ids.add(i)); if (r.home) o.homes.add(j); }); }
+  else { const t = E.targets(G.s, x.k === 'card' ? me().hand[x.i] : me().dr); t?.list.forEach(y => y.id ? o.ids.add(y.id) : o.homes.add(y.i)); }
+  return o;
 }
-function side(el, s, i, pl, aim, sel) {
-  const have = new Map($$('.folk:not(.gone)', el).map(x => [+x.dataset.id, x])), folk = s.p[i].b[pl];
-  folk.forEach((f, k) => {
-    let x = have.get(f.id);
-    if (!x) { x = document.createElement('button'); x.className = 'folk new ' + f.c.fam; x.dataset.id = f.id; x.innerHTML = `<div class="turn ${f.c.moon ? 'moon' : ''}"><div class="end wake">${art(f.c, false, f.c.moon ? 'moonlit' : 'town')}<b>${f.c.w}</b></div><div class="end dream">${art(f.c, true, f.c.moon ? 'moonlit' : 'town')}<b>${f.c.d}</b></div></div><b class="now"></b>`; el.append(x); setTimeout(() => x.classList.remove('new'), 400); }
-    have.delete(f.id); const g = E.glow(s, i, pl, f), base = f.z ? f.c.d : f.c.w; x.style.order = k;
-    x.classList.toggle('z', f.z); x.classList.toggle('aim', aim.includes(f.id)); x.classList.toggle('sel', sel?.type === 'folk' && sel.id === f.id);
-    $('.now', x).textContent = g; $('.now', x).className = 'now ' + (g > base ? 'up' : g < base ? 'down' : '');
-    x.setAttribute('aria-label', `${f.c.name}, ${f.z ? 'dreaming' : 'awake'}, Glow ${g}${aim.includes(f.id) ? ', can be chosen' : ''}`);
-  });
-  for (const x of have.values()) { x.classList.add('gone'); x.tabIndex = -1; setTimeout(() => x.remove(), 450); }
-  let m = $('.notes', el); if (!m) { m = document.createElement('div'); m.className = 'notes'; el.append(m); } m.innerHTML = s.p[i].l[pl].map(x => `<span>${x.name} +${x.fx.linger}</span>`).join('');
+const ASK = { lull: 'Tap who falls asleep.', wake: 'Tap who wakes up.', doze: 'Tap one of your Folk to put to sleep.', ready: 'Tap a tired Folk.', push: 'Tap the rival who loses time.', steal: 'Tap the rival to steal from.' };
+/** The text and buttons under the board: { say, go: [text, action], alt }. */
+function choice() {
+  const s = G.s, x = G.sel, q = me(), T = G.tgt; if (!x) return null;
+  if (x.k === 'folk') {
+    const f = q.team.find(f => f.id === x.id), raid = E.canRaid(f), g = E.glow(s, G.me, f), nm = f.c.name, wk = f.z ? [`Wake up · ${E.wakeCost(s)}h`, { k: 'wake', id: f.id }] : null;
+    if (T) { const h = E.raidCost(s, T.i, !!T.id);
+      if (!T.id) return { say: `${nm} steals ${Math.min(s.p[T.i].L, (f.z ? f.c.z : f.c.a).burglar ? 2 : 1) > 1 ? '2 lanterns' : 'a lantern'} from ${N(T.i)}. ${s.p[T.i].t ? 'They get 1 hour back and shut their shutters.' : 'They shut their shutters.'}`, go: [`Steal · ${h}h`, { k: 'raid', id: f.id, j: T.i }] };
+      const e = find(T.id).f, v = E.glow(s, T.i, e), them = e.z ? `${e.c.name} is already asleep, so it’s gone` : `${e.c.name} falls asleep`, us = f.z ? `${nm} is gone` : `${nm} falls asleep`;
+      return { say: `<b>${g} against ${v}.</b> ${g > v ? them + '.' : g === v ? `A tie: ${them}, and ${us}.` : `Too strong! ${us} and ${e.c.name} stays.`}`, go: [`Fight · ${h}h`, { k: 'raid', id: f.id, j: T.i, x: T.id }] }; }
+    const a = aims(), rule = ruleHTML(f.c);
+    if (raid) return { say: `<b>${nm} is ready to raid.</b> ${a.homes.size ? 'Tap a rival’s name to steal a lantern, or a Folk to fight.' : a.ids.size ? 'Tap a rival’s Folk to fight.' : 'There’s nobody to raid just now.'}`, go: wk, look: f.c };
+    return { say: f.z ? `<b>${nm} is asleep.</b> ${f.r || f.c.z.walk ? 'It can’t raid until it wakes.' : 'It’s tired too.'}` : `<b>${nm} is tired.</b> It can raid after your next Midnight.`, go: wk, look: f.c };
+  }
+  const pw = x.k === 'power', c = pw ? q.dr : q.hand[x.i], t = E.targets(s, c), verb = pw ? 'Use' : 'Play', text = ruleHTML(c) || `<i class="say">${c.say}</i>`;
+  if (pw && !E.powerOk(s)) return { say: `${text} ${!q.pw ? '<b>Used. It’s back after Midnight.</b>' : '<b>You can’t use this yet.</b>'}`, look: c };
+  if (!pw && !E.canPlay(s, c)) return { say: c.folk ? 'Your home is full. You can have six Folk.' : 'You already have three Keepsakes.', look: c };
+  const need = t?.list.length && !T;
+  return { say: `${text}${need ? ` <b>${ASK[t.k]}</b>` : t && !t.list.length ? ` <b>Nobody to choose right now.</b>` : ''}`, go: need ? null : [`${verb} · ${c.h}h`, pw ? { k: 'power', tg: t ? T || null : undefined } : { k: 'play', i: x.i, tg: t ? T && (T.id ? { i: T.i, id: T.id } : { i: T.i }) : undefined }], look: c };
 }
-const at = (t, r) => { const a = t / H * 2 * Math.PI - Math.PI / 2; return [60 + r * Math.cos(a), 60 + r * Math.sin(a)].map(v => v.toFixed(1)).join(' '); };
-const arc = (t, r) => t <= 0 ? '' : t >= H ? `M60 ${60 - r}A${r} ${r} 0 1 1 59.9 ${60 - r}` : `M60 ${60 - r}A${r} ${r} 0 ${t > H / 2 ? 1 : 0} 1 ${at(t, r)}`;
-function dial(s, cost) {
-  const el = $('#dial'), me = G.me, op = other(me), a = s.p[me].t, b = s.p[op].t, show = mine() && cost, to = a + cost;
-  if (!el.firstChild) el.innerHTML = `<svg viewBox="0 0 120 120" role="img"><circle cx="60" cy="60" r="58" fill="#8a5a34"/><circle cx="60" cy="60" r="54" fill="#fdf3dc"/>${[...Array(12)].map((_, i) => `<path d="M${at(i, 53)}L${at(i, i % 3 ? 50 : 47)}" stroke="#2a1d2b" stroke-width="${i % 3 ? 1.5 : 3}"/>`).join('')}<path class="tm" fill="none"/><path class="ta" fill="none"/><path class="gh" fill="none"/><g class="hb"><circle cx="60" cy="27" r="8.500"/></g><g class="ha"><circle cx="60" cy="16.500" r="9"/></g><g class="gt"><circle cx="60" cy="16.500" r="8"/></g><text x="60" y="57" class="rd" fill="#8f6200"></text><text x="60" y="73" class="st" fill="#bb2f56"></text></svg>`;
-  $('.ta', el).setAttribute('d', arc(a, 43.5)); $('.tm', el).setAttribute('d', arc(b, 33)); $('.gh', el).setAttribute('d', show ? arc(to, 43.5) : '');
-  const rot = (q, t) => $(q, el).style.transform = `rotate(${Math.min(t, H * 2) * 30}deg)`; rot('.ha', Math.min(a, H)); rot('.hb', Math.min(b, H)); rot('.gt', Math.min(to, H)); $('.gt', el).style.opacity = show ? 1 : 0;
-  const n = t => t > H ? '12+' + (t - H) : t; $('.rd', el).textContent = `You ${n(show ? to : a)}`; $('.st', el).textContent = `Them ${n(b)}`;
-  $('svg', el).setAttribute('aria-label', `Dial. You are at hour ${a}, opponent at hour ${b}.`);
+function hint() {
+  const s = G.s, q = me(); if (s.over) return ''; if (G.note && G.busy) return G.note; if (s.cur !== G.me || G.busy) return s.cur === G.me || G.mode === 'pass' ? '' : `${Cap(N(s.cur))} ${s.cur === G.me ? 'are' : 'is'} thinking…`;
+  const nt = G.note ? `<span class="note">${G.note}</span>` : '', ready = q.team.filter(E.canRaid), open = s.p.findIndex((_, j) => j !== G.me && E.raidable(s, j).home);
+  if (ready.length && open >= 0) return `${nt}<b>Your turn.</b> ${esc(G.names[open])}’s home is open. Tap one of your ready Folk to steal a lantern.`;
+  if (ready.length) return nt + '<b>Your turn.</b> Tap a card to play it, or a ready Folk to raid.';
+  return `${nt}<b>Your turn.</b> ${q.hand.length ? 'Tap a card to see what it does.' : 'Rest to draw a card.'}${q.team.length && q.day < s.c.days - 1 ? ' Your Folk can raid after Midnight.' : ''}`;
 }
-// The line above the hand always says what is going on or what a tap would do.
-function info(c) {
-  const el = $('.info'), s = G.s, me = G.me, them = esc(G.names[other(me)]); let h;
-  const land = cost => { const t = s.p[me].t + cost, o = s.p[other(me)].t; return t >= H && o >= H ? 'Ends the round.' : (t > H ? `Borrows ${hrs(t - H)} from next round. ` : '') + (t < o ? `You go again.` : `${them} goes next.`); };
-  if (s.over) h = '<p>The night is over.</p>';
-  else if (G.pend) h = `<p><b>${{ lull: 'Choose a Folk to lull', doze: 'Choose one of your waking Folk to turn', wake: 'Choose a dreaming Folk to wake' }[G.pend.t.k]}</b></p><button data-x="skip">Skip</button><button data-x="cancel">Back</button>`;
-  else if (G.say && !mine()) h = `<p>${G.say}</p>`;
-  else if (!mine()) h = `<p>${them} is thinking…</p>`;
-  else if (c) { const direct = !c.folk && !c.fx.linger; h = `<p><b>${c.name}</b> ${ruleHTML(c)} <i>${land(c.h)}</i></p><button data-x="look">View</button>${direct ? '<button class="go" data-x="cast">Play</button>' : ''}`; }
-  else if (G.sel?.type === 'folk') { const f = find(G.sel.id); h = f ? `<p><b>${f.f.c.name}</b> ${f.i !== me ? '' : f.f.z ? 'is dreaming, so it can’t lull.' : aims().length ? `can lull a marked Folk for 2 hours. <i>${land(2)}</i>` : 'has nobody here it can lull.'}</p><button data-x="look">View</button>` : ''; }
-  else { const t = tip(); h = t ? `<p class="tip">${t[2]}</p><button data-x="tip" data-t="${t[0]}">Got it</button>` : `<p><b>${G.say && G.by === me ? 'You go again.' : 'Your turn.'}</b> ${s.p[other(me)].t >= H ? `${them} has finished, so the rest of the round is yours. ` : ''}${standing()} <i>${H - s.p[me].t} of your 12 hours left.</i></p>`; }
-  el.innerHTML = h;
+function render() {
+  if (!G) return; const s = G.s, a = aims(), q = me(), n = s.p.length, day = Math.min(s.c.days, Math.floor(E.now(s) / 12) + 1), hide = G.hide;
+  $('.game').classList.toggle('my', myTurn());
+  $('#g-day').innerHTML = `<b>Night ${day} of ${s.c.days}</b><span>First to ${s.c.goal} ${icon.lantern}</span>`;
+  $('#table').innerHTML = [...Array(n - 1)].map((_, k) => home((G.me + 1 + k) % n, a)).join('') + track() + home(G.me, a);
+  G.seen = {}; s.p.forEach(p => p.team.forEach(f => G.seen[f.id] = f.z));
+  const ch = myTurn() ? choice() : null;
+  $('.info').innerHTML = ch ? `<p>${ch.say}</p><div class="acts">${ch.go ? `<button class="go" id="g-go">${ch.go[0]}</button>` : ''}${ch.look ? '<button id="g-look">See card</button>' : ''}</div>` : `<p class="tip">${hint()}</p>`;
+  if (ch?.go) $('#g-go').onclick = e => { e.stopPropagation(); if (lessonTap(e)) act(ch.go[1]); }; if (ch?.look) $('#g-look').onclick = e => { e.stopPropagation(); if (!G.lesson) showCard(ch.look, { moon: ch.look.moon }); };
+  $('.hand').style.setProperty('--n', Math.max(q.hand.length, 1));
+  $('.hand').innerHTML = q.hand.map((c, i) => hide ? '<div class="hc"></div>' : `<button class="hc ${G.sel?.k === 'card' && G.sel.i === i ? 'sel' : ''}" data-i="${i}" data-cid="${c.id}" aria-label="${esc(label(c))}">${card(c, { moon: c.moon })}</button>`).join('') || '<p>No cards. Rest to draw one.</p>';
+  const pw = $('#g-power'); pw.innerHTML = `<span class="pic">${art(q.dr, false)}</span><span>${esc(q.dr.name)}<small>${q.pw ? `Dreamer, once a day` : 'Back after Midnight'}</small></span>`; pw.classList.toggle('used', !q.pw); pw.classList.toggle('sel', G.sel?.k === 'power');
+  $('#g-rest').innerHTML = 'Rest · 1h<small>Draw a card</small>';
+  for (const b of [pw, $('#g-rest')]) b.disabled = !myTurn();
+  news(); if (G.lesson && !G.busy) coach();
 }
-const TIPS = [
-  ['play', s => true, 'Tap a card, then a place. The hours on it move your marker round the dial.'],
-  ['dial', s => s.turns > 1, 'Whoever is further behind on the dial goes next. Small cards keep your turn going.'],
-  ['lull', s => [0, 1].some(pl => E.lullable(s, pl).length), 'Tap one of your waking Folk to lull a rival with equal or less Glow. They turn over: dreaming first, then gone.'],
-  ['borrow', s => s.p[G.me].t >= 8, 'You can go past 12. The extra hours come off your next round.'],
-  ['dream', s => s.bell > 0, 'Everyone turned over at the Bell. Play Folk with a big Dreaming Glow late in a round to use it in the next.'],
-];
-const tip = () => G.lesson ? null : TIPS.find(([k, ok]) => !S.tips[k] && (!S.learned || k === 'borrow') && ok(G.s));
 
 // ---------- input ----------
-const find = id => { for (const i of [0, 1]) for (const pl of [0, 1]) { const k = G.s.p[i].b[pl].findIndex(f => f.id === id); if (k >= 0) return { i, pl, k, f: G.s.p[i].b[pl][k] }; } return null; };
-function onHand(e) {
-  const b = e.target.closest('.hc'); if (!b) return; const i = +b.dataset.i;
-  if (G.lesson) { if (!mine() || G.s.p[0].hand[i].id !== now()?.play || G.sel) return; }
-  if (!mine()) { if (!G.hide) { const c = G.s.p[G.me].hand[i]; showCard(c, { moon: c.moon }); } return; }
-  G.pend = null; if (G.sel?.type === 'hand' && G.sel.i === i) G.sel = null; else G.sel = { type: 'hand', i }; render();
+function tap(e) {
+  if (!G || e.target.closest('#g-menu,.news,.coach,.veil')) return; if (!myTurn()) { const k = e.target.closest('.folk'); if (k && !G.lesson && !G.busy) look(+k.dataset.id); return; }
+  if (!lessonTap(e)) return;
+  const h = e.target.closest('.hc'), f = e.target.closest('.folk'), w = e.target.closest('.who'), kp = e.target.closest('[data-keep]'), a = aims();
+  if (e.target.closest('.track')) return clock();
+  if (e.target.closest('#g-rest')) return act({ k: 'rest' });
+  if (e.target.closest('#g-power')) { G.sel = G.sel?.k === 'power' ? null : { k: 'power' }; G.tgt = null; return render(); }
+  if (kp) { const [i, k] = kp.dataset.keep.split('-'); return showCard(G.s.p[i].keep[k]); }
+  if (h) { const i = +h.dataset.i; G.sel = G.sel?.k === 'card' && G.sel.i === i ? null : { k: 'card', i }; G.tgt = null; return render(); }
+  if (f) { const id = +f.dataset.id, o = find(id);
+    if (a.ids.has(id)) { G.tgt = G.tgt?.id === id ? null : { i: o.i, id }; return render(); }
+    if (o.i === G.me) { G.sel = G.sel?.id === id ? null : { k: 'folk', id }; G.tgt = null; return render(); }
+    if (G.sel?.k === 'folk' && E.canRaid(find(G.sel.id).f)) return toast('You have to beat the Guard first.'); if (G.sel?.k === 'card' && a.ids.size) return toast('That one is too strong for this card.'); return look(id); }
+  if (w) { const i = +w.dataset.home; if (a.homes.has(i)) { G.tgt = G.tgt && !G.tgt.id && G.tgt.i === i ? null : { i }; return render(); }
+    if (G.sel?.k === 'folk' && i !== G.me && E.canRaid(find(G.sel.id).f)) return toast(status(i)[0] === 'shut' ? 'They were just robbed. Their shutters stay down until their next turn.' : status(i)[0] === 'grd' ? 'A Guard is in the way. Beat it first.' : 'They have no lanterns left.'); return who(i); }
+  if (G.sel && !e.target.closest('.info')) { G.sel = G.tgt = null; render(); }
 }
-function onBoard(e) {
-  if (G.lesson && (!mine() || !lessonTap(e))) return;
-  const d = e.target.closest('.drop.on'), b = e.target.closest('.folk'), sd = e.target.closest('.side');
-  if (b && !b.classList.contains('gone')) {
-    const x = find(+b.dataset.id); if (!x) return;
-    if (!mine()) return showCard(x.f.c, { moon: x.f.c.moon });
-    if (b.classList.contains('aim')) { if (G.pend) { const a = G.pend.a; return act({ ...a, tg: { pl: x.pl, k: x.k } }); } return act({ k: 'lull', pl: x.pl, i: x.k }); }
-    if (G.pend) return toast('That one can’t be chosen.');
-    if (G.sel?.type === 'hand' && x.i === G.me) return drop(x.pl); // tapping your own row means "play here"
-    G.sel = G.sel?.id === x.f.id ? null : { type: 'folk', id: x.f.id, pl: x.pl }; return render();
-  }
-  if (d) return drop(+d.dataset.drop); if (sd?.dataset.side === 'us' && G.sel?.type === 'hand') return drop(+sd.dataset.pl);
-  if (mine() && G.sel && !G.pend) { G.sel = null; render(); }
-}
-function drop(pl) {
-  if (!mine() || G.sel?.type !== 'hand' || G.pend) return; const c = G.s.p[G.me].hand[G.sel.i];
-  if (!c.folk && !c.fx.linger) return cast(); if (!placeable(c, pl)) return toast(`The ${E.PLACES[pl]} is full: four Folk each.`);
-  play({ k: 'play', i: G.sel.i, pl }, c);
-}
-const cast = () => play({ k: 'play', i: G.sel.i, pl: 0 }, G.s.p[G.me].hand[G.sel.i]);
-function play(a, c) {
-  const t = E.targets(G.s, c, a.pl);
-  if (t?.list.length) { G.pend = { a, t }; return render(); }
-  if (t && !c.folk && !c.fx.draw) return toast({ wake: 'None of your Folk are asleep yet.', lull: 'No rival has low enough Glow for this yet.', doze: 'None of your Folk are awake.' }[t.k]);
-  act({ ...a, tg: null });
-}
-function onInfo(e) {
-  const x = e.target.closest('[data-x]')?.dataset; if (!x || !mine()) return;
-  if (x.x === 'tip') { S.tips[x.t] = 1; save(); render(); }
-  if (x.x === 'look') { const c = G.sel.type === 'hand' ? G.s.p[G.me].hand[G.sel.i] : find(G.sel.id).f.c; showCard(c, { moon: c.moon }); }
-  if (x.x === 'cast') cast(); if (x.x === 'cancel') { G.pend = null; render(); } if (x.x === 'skip') act({ ...G.pend.a, tg: null });
-}
+const look = id => { const { i, f } = find(id), g = E.glow(G.s, i, f); return showCard(f.c, { moon: f.c.moon, note: `${Cap(own(i))} ${f.z ? 'dreaming' : 'waking'} Folk, Glow ${g}` }); };
+const who = i => { const q = G.s.p[i]; return showCard(q.dr, { note: `${Cap(own(i))} Dreamer. ${q.L} lanterns, ${q.hand.length} cards in hand` }); };
+const clock = () => sheet(`<h2>The clock</h2><p>Everything you do costs hours. Whoever is <b>furthest left</b> goes next. If you’re level, it’s whoever has waited longest.</p><ul class="log">${G.s.p.map((q, i) => ({ i, q })).sort((a, b) => a.q.t - b.q.t || a.q.wait - b.q.wait).map(({ i, q }) => `<li><b style="color:${COLORS[i]}">${Cap(N(i))}</b>: ${oclock(q.t)} o’clock, night ${Math.min(G.s.c.days, Math.floor(q.t / 12) + 1)}</li>`).join('')}</ul><p>When your marker passes <b>12</b> it’s your Midnight: draw 3 cards, and all your Folk are ready again.</p>${G.s.al.length ? `<h3>Alarms</h3><ul class="log">${G.s.al.map(a => `<li><b>${a.c.name}</b> goes off at ${oclock(a.at)}. ${ruleHTML(a.c).replace(/^.*?<\/b> /, '')} (${own(a.i)})</li>`).join('')}</ul><p>An alarm goes off once everyone has reached its hour.</p>` : ''}<button class="go" data-v="x">OK</button>`, { cls: 'mid' });
 
-// ---------- turns ----------
-const line = (ev, i) => { const you = G.mode === 'ai' && i === 0, n = you ? 'You' : esc(G.names[i]), v = (a, b) => you ? a : b, e = ev[0];
-  if (e.k === 'play') return `${n} ${v('play', 'plays')} ${e.c.name}${e.c.folk || e.c.fx.linger ? ' in the ' + E.PLACES[e.pl] : ''}.`;
-  if (e.k === 'lull') return `${n} ${v('lull', 'lulls')} ${e.c.name}.`; if (e.k === 'rest') return `${n} ${v('rest', 'rests')} and ${v('draw', 'draws')} a card.`; return `${n} ${v('are', 'is')} done for the round.`; };
+// ---------- playing ----------
 async function act(a) {
-  const run = alive, i = G.s.cur, s = G.s; G.sel = G.pend = null; G.busy = true; s.ev = []; E.apply(s, a); const ev = s.ev; s.ev = null;
-  G.say = line(ev, i); if (G.by !== i) G.recent = []; G.by = i; G.recent.push(G.say); if (G.lesson && i === 0) G.lesson.i++; G.log.push(G.say); if (s.over) saveGame(null); else store();
-  const bell = ev.find(x => x.k === 'bell'), theirs = G.mode === 'ai' && i === 1;
-  if (theirs && (ev[0].k === 'play' || ev[0].k === 'lull')) { info(); await announce(ev, s, bell); if (run !== alive) return; }
-  render(bell ? bell.snap : s); await wait(theirs && ev[0].k !== 'play' && ev[0].k !== 'lull' ? 1500 : 500); if (run !== alive) return;
-  if (bell) { await ring(s.hist.at(-1), s, ev); if (run !== alive) return; G.say = ''; render(); await wait(400); if (run !== alive) return; }
-  G.busy = false; if (s.over) return finish();
-  if (G.mode === 'pass' && s.cur !== G.me) { await cover(); if (run !== alive) return; }
-  step(run);
+  const run = alive, c = a.k === 'play' ? me().hand[a.i] : null, q = now(); G.sel = G.tgt = null; clearCoach(); if (q?.tap) G.lesson.i++;
+  G.s.ev = []; E.apply(G.s, a); await show(G.s.ev, true, run, c); if (run === alive) loop(run);
 }
-async function step(run) {
-  if (run !== alive || G.s.over) return; render();
-  if (G.lesson && !await talk(run)) return;
-  if (G.mode !== 'ai' || G.s.cur !== 1) return;
-  await wait(500); if (run !== alive) return; const a = scripted() || G.think(G.s); if (a) act(a);
+async function loop(run, fresh) {
+  while (run === alive && G && !G.s.over) {
+    const i = G.s.cur;
+    if (G.mode === 'pass') { if (i !== G.me || fresh) await cover(); if (run !== alive) return; G.busy = false; render(); store(); return; }
+    if (i === G.me) { G.busy = false; if (G.lesson && !await talk(run)) return; if (run !== alive) return; render(); store(); return; }
+    G.busy = true; if (G.lesson && !await talk(run)) return; G.busy = true; render(); store(); await wait(350); if (run !== alive) return;
+    const a = scripted() || G.think(G.s); G.s.ev = []; E.apply(G.s, a); await show(G.s.ev, false, run); if (run !== alive) return;
+  }
+  if (run === alive && G) { G.busy = true; render(); saveGame(null); await wait(700); if (run === alive) finish(); }
 }
-// The rival's move, in words, on screen until it's dismissed.
-async function announce(ev, s, bell) {
-  const e = ev[0], n = esc(them()), stop = ev.findIndex(x => x.k === 'bell'), did = [], H2 = e.k === 'play' ? `${n} plays ${e.c.name}` : `${n} lulls your ${e.c.name}`;
-  if (e.k === 'play' && e.c.folk) did.push(`It adds ${e.c.w} Glow to the ${E.PLACES[e.pl]}.`); if (e.k === 'play' && e.c.fx.linger) did.push(`It stays in the ${E.PLACES[e.pl]} until the round ends.`);
-  for (const x of ev.slice(1, stop < 0 ? undefined : stop)) { const own = x.i === 0, who = own ? 'Your' : `${n}’s`;
-    if (x.k === 'sleep') did.push(`${who} ${x.c.name} falls asleep: Glow ${x.c.w} → ${x.c.d}.`); if (x.k === 'gone') did.push(`${who} ${x.c.name} was already asleep, so it’s gone.`); if (x.k === 'wake') did.push(`${who} ${x.c.name} wakes up: Glow ${x.c.d} → ${x.c.w}.`);
-    if (x.k === 'draw') did.push(`${own ? 'You draw' : n + ' draws'} ${x.n === 1 ? 'a card' : x.n + ' cards'}.`); if (x.k === 'time') did.push(x.n > 0 ? `${own ? 'You lose' : n + ' loses'} ${hrs(x.n)}.` : `${own ? 'You get' : n + ' gets'} ${hrs(-x.n)} back.`); }
-  const next = bell ? 'That ends the round.' : s.cur === 1 ? `${n} is still further behind on the dial, so they go again.` : 'Now it’s your turn.';
-  const p = sheet(`<h2>${H2}</h2>${card(e.c, { size: 'big' })}<p>${did.join(' ')}</p><p class="meta">Cost ${hrs(e.k === 'lull' ? s.c.lullCost : e.c.h)}. ${next}</p><button class="go" data-v="ok">OK</button>`, { cls: 'mid cardview rival' });
-  if (S.auto && !G.lesson) { const b = $('.rival [data-v]'); setTimeout(() => b.isConnected && b.click(), 3500); }
-  await p;
+/** Turns engine events into sentences. The hours spent on the action itself are left out: the header says those. */
+function tell(ev, skipCost) {
+  const out = []; let sk = skipCost;
+  for (const x of ev) { const i = x.i;
+    if (x.k === 'time' && sk && i === sk.i && x.n === sk.n) { sk = null; continue; }
+    if (x.k === 'sleep') out.push(`${Cap(own(i))} ${x.c.name} falls asleep.`); if (x.k === 'gone') out.push(`${Cap(own(i))} ${x.c.name} is gone.`); if (x.k === 'wake') out.push(`${Cap(own(i))} ${x.c.name} wakes up.`);
+    if (x.k === 'ready') out.push(`${Cap(own(i))} ${x.c.name} is ready again.`); if (x.k === 'readyAll') out.push(`All ${own(i)} Folk are ready again.`);
+    if (x.k === 'draw') out.push(`${Cap(V(i, 'draw'))} ${x.n === 1 ? 'a card' : x.n + ' cards'}.`); if (x.k === 'light') out.push(`${Cap(V(i, 'light'))} a new lantern.`);
+    if (x.k === 'steal') out.push(`<b>${Cap(V(i, 'steal'))} ${x.n === 1 ? 'a lantern' : x.n + ' lanterns'} from ${N(x.j)}.</b>`); if (x.k === 'time') out.push(x.n > 0 ? `${Cap(V(i, 'lose'))} ${hrs(x.n)}.` : `${Cap(V(i, 'get'))} ${hrs(-x.n)} back.`);
+    if (x.k === 'midnight') out.push(`It’s ${own(i)} <b>Midnight</b>: ${i2(i)} Folk are ready again.`); }
+  return out;
+}
+const as = (v, fn) => { const m = G.me; G.me = v; try { return fn(); } finally { G.me = m; } }; // the same story told to a different player
+const headline = e => e.k === 'play' ? `${Cap(V(e.i, 'play'))} ${e.c.name}` : e.k === 'raid' ? e.v ? `${Cap(own(e.i))} ${e.c.name} fights ${own(e.j)} ${e.v.name}` : `${Cap(own(e.i))} ${e.c.name} raids ${N(e.j)}` : e.k === 'power' ? `${Cap(V(e.i, 'use'))} ${i2(e.i)} Dreamer, ${e.c.name}` : e.k === 'rouse' ? `${Cap(V(e.i, 'wake'))} ${e.c.name}` : `${Cap(V(e.i, 'rest'))}`;
+const i2 = i => i === G.me ? 'your' : 'their';
+async function show(ev, mine, run) {
+  const e = ev[0], k = ev.findIndex(x => x.k === 'ring'), acts = k < 0 ? ev : ev.slice(0, k), rings = []; for (const x of k < 0 ? [] : ev.slice(k)) x.k === 'ring' ? rings.push([x]) : rings.at(-1).push(x);
+  const spent = acts.find(x => x.k === 'time' && x.i === e.i && x.n > 0), lined = () => tell(acts.slice(1), spent && e.k !== 'rest' ? { i: e.i, n: spent.n } : { i: e.i, n: 1 }), lines = lined(), H = headline(e), text = () => [headline(e) + '.', ...lined()].join(' ').replace(/<\/?b>/g, '');
+  const extra = e.k === 'raid' && e.v ? [`<b>${e.g} against ${e.vg}.</b>`] : e.k === 'play' && e.c.type === 'keepsake' ? [`It stays in ${own(e.i)} home.`] : e.k === 'play' && e.c.type === 'alarm' ? [`It goes off at <b>${oclock(G.s.al.find(a => a.c === e.c)?.at ?? 0)} o’clock</b>.`] : [];
+  G.log.push(as(G.mode === 'ai' ? 0 : -1, text)); if (G.mode === 'pass') G.since.forEach((l, i) => i !== e.i && l.push(as(i, text)));
+  G.hit = e.k === 'raid' ? [e.id, e.x || 'h' + e.j] : e.k === 'play' || e.k === 'power' ? acts.filter(x => x.id && x.i !== e.i).map(x => x.id) : []; G.busy = true;
+  if (mine) { G.note = [...extra, ...lines].join(' '); render(); await wait(e.k === 'raid' ? 650 : 350); }
+  else if ((G.note = ''), e.k === 'rest' && !G.lesson && lines.length < 2) { G.news = { short: H + ' and draws a card.' }; render(); await wait(1100); G.news = null; }
+  else await report({ c: e.c, h: H, lines: [...extra, ...lines], cost: e.k === 'rest' ? 1 : spent?.n, rule: e.k !== 'rest' && e.k !== 'rouse' && !(e.k === 'raid') }, run);
+  if (run !== alive) return;
+  for (const r of rings) { const told = () => { const t = tell(r.slice(1)); return t.length ? t : ['Nothing happens.']; }, t = told(), o = () => [`${r[0].c.name} goes off!`, ...told()].join(' ').replace(/<\/?b>/g, ''); G.log.push(as(G.mode === 'ai' ? 0 : -1, o)); if (G.mode === 'pass') G.since.forEach((l, i) => l.push(as(i, o))); await report({ c: r[0].c, h: `${r[0].c.name} goes off!`, lines: t, rule: true, ring: true }, run); if (run !== alive) return; }
+  G.hit = [];
+}
+/** A rival's move. It stays until dismissed, and leaves the board in view so you can see what changed. */
+function report(n, run) {
+  return new Promise(done => { G.news = { ...n, ok: () => { if (!G || run !== alive) return done(); G.news = null; done(); } }; render(); if (S.auto && !G.lesson) { const cur = G.news; setTimeout(() => G?.news === cur && cur.ok(), 3500); } });
+}
+function news() {
+  $('.news')?.remove(); const n = G.news; if (!n) return; const d = document.createElement('div'); d.className = 'news' + (n.short ? ' short' : ''); d.setAttribute('role', 'status');
+  const nx = G.s.over ? '' : G.s.cur === G.me ? 'Then it’s your turn.' : `Then ${esc(G.names[G.s.cur])} goes.`;
+  d.innerHTML = n.short ? `<p>${n.short}</p>` : `${n.c ? `<div class="ncard">${card(n.c)}</div>` : ''}<div class="ntext"><h3>${n.ring ? icon.bell : ''}${n.h}</h3>${n.rule && ruleHTML(n.c) ? `<p class="nrule">${ruleHTML(n.c)}</p>` : ''}<p>${n.lines.join(' ')}</p><p class="meta">${n.cost ? `Cost ${hrs(n.cost)}. ` : ''}${nx}</p></div><button class="go">OK</button>`;
+  $('.tray').append(d); if (n.ok) { const b = $('button', d); b.onclick = e => { e.stopPropagation(); n.ok(); }; b.focus({ preventScroll: true }); }
 }
 
 // ---------- the lesson ----------
 const now = () => G.lesson && L.STEPS[G.lesson.i];
-const isTalk = q => q && !q.play && !q.lull && !q.done;
-function scripted() {
-  const a = G.lesson?.script.shift(); if (!a) return null;
-  return a[0] === 'play' ? { k: 'play', i: G.s.p[1].hand.findIndex(c => c.id === a[1]), pl: a[2] } : { k: a[0] };
-}
-const el4 = at => at.startsWith('#card:') ? $(`.hc[data-cid="${at.slice(6)}"]`) : at.startsWith('#folk:') ? folkEl(at.slice(6)) : $(at);
-const folkEl = id => { for (const i of [0, 1]) for (const pl of [0, 1]) for (const f of G.s.p[i].b[pl]) if (f.c.id === id) return $(`.folk[data-id="${f.id}"]`); return null; };
+const scripted = () => G.lesson?.script.length ? L.act(G.lesson.script.shift(), G.s) : null;
+const stage = q => !G.sel ? 0 : q.tap.length === 3 && !G.tgt ? 1 : q.tap.length - 1;
+const el4 = at => { const [k, ...z] = at.split(':'), v = z.join(':'); return k === '#card' ? $(`.hc[data-cid="${v}"]`) : k === '#folk' ? $(`.folk[data-id="${G.s.p[+v[0]].team.find(f => f.c.id === v.slice(2))?.id}"]`) : k === '#home' ? $(`[data-home="${v}"]`) : $(at); };
 // Works through the "talk" steps that are due. Returns false if the player left.
 async function talk(run) {
-  while (isTalk(now()) && (!now().mine || G.s.cur === 0)) {
-    G.busy = true; render(); await new Promise(r => { bubble(now(), now().say, el4(now().at), r); }); if (run !== alive) return false; G.lesson.i++; G.busy = false;
-  }
+  while (now() && !now().tap && (!now().mine || G.s.cur === 0)) { G.busy = true; render(); await new Promise(r => bubble(now(), now().say, el4(now().at), r)); if (run !== alive) return false; G.lesson.i++; G.busy = false; }
   if (!now()) {
     clearCoach(); G.lesson = null; const first = !S.learned; S.learned = 1; if (first) S.coins += 50; save(); G.busy = true; render(); store();
-    const v = await sheet(`<h2>That’s the whole game</h2><p>Win places by having more Glow when the round ends. Spend your hours well. Save Folk with a big Dreaming Glow for next round.</p>${first ? `<p class="earn">${icon.coin} +50 coins</p>` : ''}<button class="go" data-v="on">Finish this game</button><button class="ghost" data-v="home">Home</button>`, { cls: 'mid', dismiss: false });
+    const v = await sheet(`<h2>You’ve got it</h2><p>Build a team, guard your lanterns, and steal theirs. First to ${G.s.c.goal} wins, or whoever has the most after ${G.s.c.days} nights. Nobody is ever knocked out.</p>${first ? `<p class="earn">${icon.coin} +50 coins</p>` : ''}<button class="go" data-v="on">Finish this game</button><button class="ghost" data-v="home">Home</button>`, { cls: 'mid', dismiss: false });
     if (run !== alive) return false; G.busy = false; if (v === 'home') { const ex = G.exit; leave(); ex('home'); return false; }
   }
-  render(); return true;
+  return true;
 }
-function coach() { // the pointer for "do" steps, redrawn whenever the board is
-  clearCoach(); if (!G.lesson || isTalk(now())) return; const q = now(); if (!q || !mine()) return; const second = !!G.sel;
-  bubble(q, q.done ? q.say : q.say[+second], q.done ? $('#g-done') : q.play ? second ? $(`[data-drop="${q.pl}"]`) : el4('#card:' + q.play) : folkEl(q.lull[+second]));
-}
+function coach() { clearCoach(); const q = now(); if (!q?.tap || !myTurn()) return; const k = stage(q); bubble(q, q.say[k], el4(q.tap[k])); }
 const clearCoach = () => $$('.spot,.coach').forEach(x => x.remove());
 function bubble(q, text, el, next) {
   clearCoach(); const g = $('.game'); if (!g || !el) { next?.(); return; }
   const r = el.getBoundingClientRect(), s = document.createElement('div'), b = document.createElement('div'), up = r.top + r.height / 2 > innerHeight / 2, pad = 5;
   s.className = 'spot' + (next ? ' block' : ''); s.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
   b.className = 'coach'; b.setAttribute('role', 'status'); b.innerHTML = `<h3>${q.t}</h3><p>${text}</p>${next ? '<button class="go">Next</button>' : ''}`; b.style[up ? 'bottom' : 'top'] = `${up ? innerHeight - r.top + 16 : r.bottom + 16}px`;
-  g.append(s, b); if (next) { $('button', b).onclick = () => { clearCoach(); next(); }; $('button', b).focus({ preventScroll: true }); }
+  g.append(s, b); if (next) { $('button', b).onclick = e => { e.stopPropagation(); clearCoach(); next(); }; $('button', b).focus({ preventScroll: true }); }
 }
-function lessonTap(e) { // only the highlighted thing responds
-  const q = now(), hit = e.target.closest('.folk'); if (!q) return true;
-  if (q.play) return G.sel && (e.target.closest(`[data-drop="${q.pl}"]`) || e.target.closest(`.side.us[data-pl="${q.pl}"]`));
-  return q.lull && hit && hit === folkEl(q.lull[+!!G.sel]);
-}
+function lessonTap(e) { const q = now(); if (!q) return true; const t = q.tap && el4(q.tap[stage(q)]); return !!t && t.contains(e.target); } // only the highlighted thing responds
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (G?.lesson && !G.busy) coach(); }, 150); });
 
+// ---------- between turns and at the end ----------
 async function cover() {
-  G.hide = true; G.me = G.s.cur; G.sel = G.pend = null; const last = (G.recent || []).map(x => `<p>${x}</p>`).join(''); render(); store();
-  await sheet(`<h2>${esc(G.names[G.me])}</h2>${last}<p>Pass the phone, then tap when you’re ready.</p><button class="go" data-v="ok">I’m ready</button>`, { cls: 'mid solid', dismiss: false }); G.hide = false; if (G) render();
-}
-async function ring(h, s, ev) {
-  const me = G.me, op = other(me), late = h.won.filter(w => w === me).length;
-  await sheet(`<svg viewBox="0 0 60 60" class="bell" aria-hidden="true"><path d="M30 6q17 0 17 22 0 12 7 18H6q7-6 7-18Q13 6 30 6z" fill="#ffd95a"/><path d="M36 7q11 4 11 21 0 12 7 18H40q4-22-4-39z" fill="#d99a2b"/><circle cx="30" cy="51" r="6" fill="#b5651d"/></svg><h2>The Bell rings</h2>
-    <div class="res">${[0, 1].map(pl => { const w = h.won[pl]; return `<div class="p${pl}"><b>${E.PLACES[pl]}</b><span>${h.tot[pl][me]} to ${h.tot[pl][op]}</span><small>You, then ${esc(G.names[op])}</small><em>${w < 0 ? 'Tied: no lanterns' : `${w === me ? 'You win' : esc(G.names[op]) + ' wins'} ${h.v} ${icon.lantern}`}</em></div>`; }).join('')}</div>
-    ${s.over ? '' : `<p>Everyone turns over, and you both draw 3.${late ? ` You stayed up late, so you start ${hrs(late)} in.` : ''}</p>`}<button class="go" data-v="ok">${s.over ? 'See the result' : `Start round ${s.bell + 1}`}</button>`, { cls: 'mid', dismiss: false });
+  G.hide = true; G.busy = true; G.me = G.s.cur; G.note = ''; G.sel = G.tgt = null; const l = G.since[G.me]; G.since[G.me] = []; render(); store();
+  await sheet(`<h2>${esc(G.names[G.me])}’s turn</h2>${l.length ? `<ul class="log">${l.slice(-6).map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p>Pass the phone, then tap when you’re ready.</p><button class="go" data-v="ok">I’m ready</button>`, { cls: 'mid solid', dismiss: false }); if (G) G.hide = false;
 }
 async function finish() {
-  const s = G.s, w = s.winner, pts = s.p.map(q => q.pts), tie = pts[0] === pts[1]; let coins = 0, h, sub;
-  if (G.mode === 'ai') { const won = w === 0; coins = won ? LEVELS[G.level].coins : LOSS_COINS; reward(coins, won); h = won ? 'You win!' : w < 0 ? 'A perfect tie' : `${esc(G.names[1])} wins`; }
-  else h = w < 0 ? 'A perfect tie' : `${esc(G.names[w])} wins!`;
-  const v0 = G.mode === 'ai' ? 0 : Math.max(w, 0); sub = `${pts[v0]} lanterns to ${pts[other(v0)]}${tie && w >= 0 ? ', decided on Glow in the last round' : ''}.`;
-  const v = await sheet(`<div class="face">${art({ fam: w === 0 || G.mode === 'pass' ? 'lamp' : 'sleep', folk: true, art: w === 0 || G.mode === 'pass' ? 'moth #f2d06b #d98a3d crown' : 'moon #f6eec2 #c9b26b' }, !(w === 0 || G.mode === 'pass'))}</div><h2>${h}</h2><p>${sub}</p>${coins ? `<p class="earn">${icon.coin} +${coins} coins</p>` : ''}<button class="go" data-v="again">Play again</button><button class="ghost" data-v="home">Home</button>`, { cls: 'mid', dismiss: false });
+  const s = G.s, w = s.winner, ai = G.mode === 'ai', order = s.p.map((q, i) => ({ i, L: q.L, g: E.total(s, i) })).sort((a, b) => (b.i === w) - (a.i === w) || b.L - a.L || b.g - a.g), place = order.findIndex(o => o.i === 0); let coins = 0;
+  if (ai) { const full = Math.round(LEVELS[G.level].coins * (1 + .25 * (s.p.length - 2)) / 5) * 5; coins = w === 0 ? full : place === 1 && s.p.length > 2 ? Math.max(LOSS_COINS, Math.round(full / 10) * 5) : LOSS_COINS; reward(coins, w === 0); }
+  const happy = !ai || w === 0, by = s.p.some(q => q.L >= s.c.goal) ? '' : w >= 0 && order[0].L === order[1].L ? 'Level on lanterns, so waking Glow decided it.' : `The sun came up after ${s.c.days} nights.`;
+  const v = await sheet(`<div class="face">${art({ fam: happy ? 'lamp' : 'sleep', folk: true, art: happy ? 'moth #f2d06b #d98a3d crown' : 'moon #f6eec2 #c9b26b' }, !happy)}</div><h2>${w < 0 ? 'A perfect tie' : ai && w === 0 ? 'You win!' : `${esc(G.names[w])} wins!`}</h2>${by ? `<p>${by}</p>` : ''}<ol class="rank">${order.map(o => `<li><b style="color:${COLORS[o.i]}">${ai && o.i === 0 ? 'You' : esc(G.names[o.i])}</b><span>${o.L} ${icon.lantern}</span></li>`).join('')}</ol>${coins ? `<p class="earn">${icon.coin} +${coins} coins</p>` : ''}<button class="go" data-v="again">Play again</button><button class="ghost" data-v="home">Home</button>`, { cls: 'mid', dismiss: false });
   const ex = G.exit; leave(); ex(v);
 }
 async function menu() {
   if (G.lesson) { if (await sheet(`<h2>Leave the lesson?</h2><p>You can start it again from the home screen.</p><button class="go" data-v="n">Keep learning</button><button class="ghost" data-v="y">Leave</button>`, { cls: 'mid' }) === 'y') { const ex = G.exit; leave(); ex('home'); } return; }
-  const v = await sheet(`<h2>Game menu</h2><button data-v="rules">How to play</button><button data-v="log">What happened so far</button><button data-v="auto">Rival’s cards: ${S.auto ? 'move on by themselves' : 'wait for my tap'}</button><button data-v="save">Save and go home</button><button data-v="quit">Give up this game</button><button class="ghost" data-v="x">Back to the game</button>`, { cls: 'mid' });
+  const v = await sheet(`<h2>Game menu</h2><button data-v="rules">How to play</button><button data-v="log">What happened so far</button>${G.mode === 'ai' ? `<button data-v="auto">Rivals’ moves: ${S.auto ? 'move on by themselves' : 'wait for my tap'}</button>` : ''}<button data-v="save">Save and go home</button><button data-v="quit">Give up this game</button><button class="ghost" data-v="x">Back to the game</button>`, { cls: 'mid' });
   if (!G) return; const ex = G.exit;
-  if (v === 'auto') { S.auto = !S.auto; save(); toast(S.auto ? 'Rival’s cards will show for a few seconds.' : 'Rival’s cards will wait for your tap.'); }
+  if (v === 'auto') { S.auto = !S.auto; save(); toast(S.auto ? 'Rivals’ moves will show for a few seconds.' : 'Rivals’ moves will wait for your tap.'); }
   if (v === 'log') sheet(`<h2>So far</h2><ol class="log">${G.log.slice().reverse().map(x => `<li>${x}</li>`).join('') || '<li>Nothing yet.</li>'}</ol><button class="ghost" data-v="x">Close</button>`);
   if (v === 'rules') ex('rules-sheet'); if (v === 'save') { leave(); ex('home'); }
   if (v === 'quit' && await sheet(`<h2>Give up?</h2><p>This game won’t count and you won’t earn coins.</p><button class="go" data-v="y">Give up</button><button class="ghost" data-v="n">Keep playing</button>`, { cls: 'mid' }) === 'y') { saveGame(null); leave(); ex('home'); }
