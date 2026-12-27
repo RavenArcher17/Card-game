@@ -1,5 +1,6 @@
 // Original character art, drawn in code. Each card has one character in two states: awake and dreaming.
 // Coordinates: 120 wide, 90 tall; characters stand on the bottom edge. THEMES re-dress every card (for special prints and future sets).
+import { PAINTED } from './painted.js';
 const FAM = {
   lamp: { day: ['#ffcf6b', '#ff9e5e'], hill: '#e8744a', night: ['#5b2447', '#a03c4d'], hill2: '#3d1836' },
   sleep: { day: ['#bcd6ff', '#e3dcff'], hill: '#8fa9e6', night: ['#1d2a63', '#4a4f9e'], hill2: '#131c47' },
@@ -111,9 +112,18 @@ const BODY = {
   switch: (a, b) => r(30, 2, 60, 86, 8, a) + r(80, 2, 10, 86, 5, dark(a, .88)) + r(44, 14, 32, 44, 5, dark(a, .8)) + r(47, 34, 26, 22, 4, '#fff') + r(47, 30, 26, 6, 2, dark(a, .92)) + face(60, 70, .85, true) + c(60, 8, 2, b) + l('M100 14h8l-8 9h8M12 30h7l-7 8h7', b, 2.6),
 };
 const STARS = [[12, 14, 1.400], [28, 7, 1], [97, 10, 1.500], [109, 30, 1.100], [8, 40, 1], [84, 5, 1], [104, 52, 1]];
+const painted = (card, asleep) => PAINTED[card.id] && `art/${card.id}${asleep && card.folk && PAINTED[card.id][1] ? '-night' : ''}.webp`;
+const kept = new Map();
+/** Loads the painted pictures for these cards ahead of time, so they don't pop in during a game. */
+export function preload(cards) { for (const c of cards) for (const z of [false, true]) { const src = painted(c, z); if (src && !kept.has(src)) { const i = new Image(); i.src = src; kept.set(src, i); } } }
 let gid = 0;
 /** SVG for one end of a card. */
 export function art(card, asleep, theme = 'town', tall = false) { // tall: fills a whole card, with ground running on underneath
+  const src = painted(card, asleep); // a painted picture, if this card has one; the drawing below is the fallback
+  if (src) { // slide the picture so that the face sits in the window between the name and the type line
+    const f = PAINTED[card.id], y = f[asleep && card.folk && f[1] ? 1 : 0], top = Math.max(-190, Math.min(80, 300 - y)), place = `y="${tall ? top : 0}" width="688" height="672"`;
+    return `<svg viewBox="${tall ? '0 0 688 963' : `24 ${Math.max(0, Math.min(192, y - 230))} 640 480`}" preserveAspectRatio="xMidY${tall ? 'Min' : 'Mid'} slice" aria-hidden="true"><rect width="688" height="963" fill="#1b1420"/><image href="${src}" ${place}/>${theme === 'moonlit' ? `<rect ${place} fill="#5b86e0" opacity=".6" style="mix-blend-mode:color"/>` : ''}</svg>`;
+  }
   const th = THEMES[theme] || THEMES.town, q = th.pal(card.fam), [b, a, k, x] = card.art.split(' '), g = 'g' + gid++, night = asleep && card.folk, sky = night ? q.night : q.day, hill = night ? q.hill2 : q.hill;
   return `<svg viewBox="${tall === 'folk' ? '-6 -14 132 185' : tall === 'big' ? '0 -11 120 168' : tall ? '7 -19 106 148.4' : '0 0 120 90'}" preserveAspectRatio="xMidY${tall ? 'Min' : 'Max'} slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect x="-60" y="-60" width="240" height="160" fill="url(#${g})"/>`
     + (th.moon ? c(60, 40, 40, night ? '#7ea0dc' : '#fff', 'opacity=".35"') + c(60, 40, 31, night ? '#a9c4f0' : '#fff', 'opacity=".4"') : '')

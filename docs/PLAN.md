@@ -152,6 +152,16 @@ With four players it's the other way round. The starter decks don't have this pr
 `npm test` fails if a card breaks these. Rules text is generated from the card's data, so words and
 behaviour always match.
 
+## Card art
+
+Pictures are painted with Z-Image-Turbo, a free image model with an Apache-2.0 licence, on an ordinary computer. No credits are used.
+`art/prompts.py` says what each card shows. Every pack has one painting style, and each family has its own colours and
+place. Folk have a day picture and a night picture. `art/paint.py` paints, `art/pack.sh` shrinks the pictures into
+`app/art`, and `art/focus.json` says where a face is so the card shows it. Cards without a painting use the drawing in
+`app/js/art.js`. A new pack needs a new style and places, and its own card descriptions.
+
+Before selling cards, get advice on copyright: in some countries, pictures made by AI may not be protected.
+
 ## 8. What's next
 
 1. **Playtest** this version, with 2 players and with more.

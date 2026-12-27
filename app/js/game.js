@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { LEVELS } from './ai.js';
 import { CARD, MOTH } from './cards.js';
 import { $, $$, card, sheet, toast, wait, hrs, icon, ruleHTML, showCard, badge, esc, label } from './ui.js';
-import { art } from './art.js';
+import { art, preload } from './art.js';
 import { S, save, saveGame, reward, LOSS_COINS } from './store.js';
 import * as L from './lesson.js';
 
@@ -23,7 +23,7 @@ export function start({ decks, mode, level, names, kind }, exit) {
 export function lesson(exit) { open({ s: L.setup(), mode: 'ai', level: 'easy', names: ['You', 'Dozy'], me: 0, log: [], since: [[], []], exit, lesson: { i: 0, script: L.RIVAL.slice() } }); }
 export function resume(d, exit) { open({ ...d, exit }); }
 export const valid = d => { try { return d?.v === VERSION && d.s.p.length === d.names.length && !d.s.over && d.s.p.every(q => q.dr && Array.isArray(q.team) && Array.isArray(q.time)) && Array.isArray(d.log) && Array.isArray(d.since); } catch { return false; } };
-function open(g) { G = { sel: null, tgt: null, def: null, busy: false, feed: [], news: null, hit: [], note: '', ...g }; const run = ++alive; if (G.mode === 'ai') G.think = LEVELS[G.level].make(Math.random); layout(); loop(run, true); }
+function open(g) { G = { sel: null, tgt: null, def: null, busy: false, feed: [], news: null, hit: [], note: '', ...g }; const run = ++alive; if (G.mode === 'ai') G.think = LEVELS[G.level].make(Math.random); layout(); preload([MOTH, ...G.s.p.flatMap(q => [q.dr, ...q.hand, ...q.deck, ...q.team.map(f => f.c)])]); loop(run, true); }
 export const leave = () => { alive++; G = null; root().innerHTML = ''; };
 
 // ---------- drawing ----------
