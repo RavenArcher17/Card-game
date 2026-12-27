@@ -1,6 +1,6 @@
 # LULL (working title): game plan
 
-**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 84 cards
+**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 114 cards
 and 8 Dreamers, for 2 to 4 players. Decided so far: it should feel like a full trading card game, with big turns,
 growing power, blockers and surprises; sets can have different art and themes; packs in the app cost in-game
 coins only, never money; the phone version comes first, and every card must stay playable on paper.
@@ -135,6 +135,23 @@ With four players it's the other way round. The starter decks don't have this pr
 - **Room to grow:** each set can add an ability word, a family, a card type or Dreamers. One new idea per
   set. Art is separate from rules, so a set can have its own theme.
 - **Coins** come only from playing, and can never be bought. Spare copies turn into coins.
+
+### Two ways to play each family
+
+The last 30 cards of the set (16 common, 10 uncommon, 4 rare) give every family a second plan.
+
+| Family | First plan | Second plan |
+|---|---|---|
+| **Lamplighters** | **Warm:** light lanterns, and let that make the team stronger (Soup Ladler, Kettle Drummer, Storm Lantern) | **Burn:** put out everybody's lanterns without raiding (Burnt Toast, Festival Dragon, Matchstick Racer) |
+| **Sleepwalkers** | **Giants:** hold on through the day, then stomp at night (Blanket Hog, Mattress Mammoth, Whale in the Attic) | **Restless night:** get paid every time somebody turns over (Sleeptalker, Lucid Dreamer, Toss and Turn, Music Box) |
+| **Clockmenders** | **Big machines:** extra hours, then heavy Folk and extra raids (Wind-Up Rhino, Second Wind) | **Alarms:** set them, hear them twice, draw for each one (Bell Ringer, Echo Chamber, Rude Awakening, Tea Time) |
+| **Mothkin** | **Swarm:** fill the room (Moth Ball, Overdue Cocoon, Curtain Crowd) | **Nibblers:** fly over blockers and steal lanterns (Button Borrower, Origami Moth, Ballroom Duchess, Sweet Tooth) |
+
+Neutral cards got answers everybody needs: Spring Clean gets rid of Keepsakes, Banana Skin upsets a raid, and Lost
+Property Clerk brings back a lost Folk.
+
+Every card was rated in thousands of computer games with random decks. No new card is further from the average than the
+older cards already were. The family balance of random decks and of the starter decks stayed about the same.
 
 ### The first eight Tall Tales
 
