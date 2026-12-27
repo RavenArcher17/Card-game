@@ -113,10 +113,10 @@ const BODY = {
 const STARS = [[12, 14, 1.400], [28, 7, 1], [97, 10, 1.500], [109, 30, 1.100], [8, 40, 1], [84, 5, 1], [104, 52, 1]];
 let gid = 0;
 /** SVG for one end of a card. */
-export function art(card, asleep, theme = 'town') {
+export function art(card, asleep, theme = 'town', tall = false) { // tall: fills a whole card, with ground running on underneath
   const th = THEMES[theme] || THEMES.town, q = th.pal(card.fam), [b, a, k, x] = card.art.split(' '), g = 'g' + gid++, night = asleep && card.folk, sky = night ? q.night : q.day, hill = night ? q.hill2 : q.hill;
-  return `<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect x="-60" y="-60" width="240" height="160" fill="url(#${g})"/>`
+  return `<svg viewBox="${tall === 'folk' ? '-6 -14 132 185' : tall === 'big' ? '0 -11 120 168' : tall ? '7 -19 106 148.4' : '0 0 120 90'}" preserveAspectRatio="xMidY${tall ? 'Min' : 'Max'} slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect x="-60" y="-60" width="240" height="160" fill="url(#${g})"/>`
     + (th.moon ? c(60, 40, 40, night ? '#7ea0dc' : '#fff', 'opacity=".35"') + c(60, 40, 31, night ? '#a9c4f0' : '#fff', 'opacity=".4"') : '')
     + (night ? STARS.map(([x, y, r]) => c(x, y, r, '#fff6cf')).join('') + p('M22 20a11 11 0 1 0 12 15 9 9 0 0 1-12-15z', '#ffeeb0') : c(100, 20, 10, '#fff', 'opacity=".55"') + p('M6 26q0-6 7-6 3-7 10-4 6-1 6 5 5 0 5 5z', '#fff', 'opacity=".6"'))
-    + p('M-60 78q40-16 84-6t60-4 96 4v40H-60z', hill) + `<g transform="translate(8.400 13) scale(.86)">${BODY[b](a, k, night, x)}</g></svg>`;
+    + p('M-60 78q40-16 84-6t60-4 96 4v' + (tall ? 120 : 40) + 'H-60z', hill) + `<g transform="translate(8.400 13) scale(.86)">${BODY[b](a, k, night, x)}</g></svg>`;
 }

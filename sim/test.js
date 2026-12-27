@@ -1,71 +1,72 @@
-// node sim/test.js : rule integrity, paper-playability, the lesson and packs.
-import assert from 'node:assert';
+// Run: npm test. Checks the cards, the rules, thousands of random moves, the lesson, packs and decks.
+import assert from 'node:assert/strict';
 import * as E from '../app/js/engine.js';
+import * as AI from '../app/js/ai.js';
 import * as L from '../app/js/lesson.js';
-import { ALL, CARDS, DREAMERS, CARD, STARTERS, rules, deckIssues, openPack } from '../app/js/cards.js';
-import { art } from '../app/js/art.js';
-const fams = Object.keys(STARTERS), deck = k => ({ dreamer: CARD[STARTERS[k].dreamer], cards: STARTERS[k].cards.map(x => CARD[x]) });
+import { ALL, CARD, CARDS, DREAMERS, STARTERS, HOUR, HOURS, MOTH, DECK_SIZE, rules, deckIssues, openPack } from '../app/js/cards.js';
+const of = ids => ids.map(i => { assert(CARD[i], 'no card ' + i); return CARD[i]; }), H = n => Array(n).fill(HOUR);
 
-// ---- Card pool: unique, drawn, short, and only effects that work on paper.
-assert.equal(new Set(ALL.map(c => c.id)).size, ALL.length);
-const NOCHOICE = ['draw', 'light', 'back', 'pushAll', 'wakeAll', 'readyAll', 'hushSmall', 'hushBest', 'everyoneWakes'], CHOICE = ['lull', 'wake', 'doze', 'ready', 'push', 'steal'];
-const only = (o, ok, id) => Object.entries(o || {}).forEach(([k, v]) => assert(ok.includes(k) && (typeof v === 'object' || Number.isInteger(v)), `${id}: ${k}`));
-for (const c of ALL) {
-  const own = [...NOCHOICE, ...CHOICE], when = ['sleep', 'midnight', 'raid', 'rob', 'gone', 'onSleep']; // these can happen on someone else's turn, so must never need a choice
-  if (c.folk) { only(c.a, ['arrive', 'sleep', 'midnight', 'raid', 'rob', 'guard', 'early', 'burglar', 'aura', 'crowd', 'alone', 'nap'], c.id); only(c.z, ['midnight', 'gone', 'guard', 'walk', 'rise', 'aura', 'burglar'], c.id); only(c.a.arrive, own, c.id); assert(c.w >= 0 && c.d >= 0); }
-  if (c.type === 'moment' || c.type === 'dreamer') only(c.a, [...own, 'ifTeam'], c.id);
-  if (c.type === 'keepsake') only(c.a, ['midnight', 'bright', 'onSleep', 'easy', 'swift', 'smallBlock', 'smallBright', 'toll'], c.id);
-  if (c.type === 'alarm') { only(c.a, NOCHOICE, c.id); assert(c.after >= 1 && c.after <= 11, 'fits on a clock face'); }
-  for (const h of [c.a, c.z || {}]) { for (const k of when) only(h[k], NOCHOICE, c.id); const e = [h, ...Object.values(h).filter(v => typeof v === 'object')]; e.forEach(x => assert(CHOICE.filter(k => x[k] && !(x === h && c.folk)).length <= 1, c.id + ' asks for two choices')); }
-  const t = rules(c); for (const half of [t.top, t.dream]) assert(half.map(x => x.join(' ')).join(' ').length <= 95 && !half.some(x => /undefined/.test(x)), c.id + ' text too long');
-  if (c.type !== 'folk') assert(t.top.length); if (c.folk) assert.equal(Object.keys(c.a).length + Object.keys(c.z).length, t.top.length + t.dream.length, c.id + ' has an ability with no text');
-  assert(c.h >= 1 && c.h <= 6); assert(art(c, false).length > 300 && !/undefined|NaN/.test(art(c, true)), c.id + ' art');
-}
-for (const k of fams) assert.deepEqual(deckIssues(STARTERS[k]), [], k);
-assert(deckIssues({ ...STARTERS.lamp, dreamer: null }).length && deckIssues({ ...STARTERS.lamp, cards: STARTERS.lamp.cards.slice(1) }).length);
+// ---------- cards ----------
+assert.equal(new Set(ALL.map(c => c.id)).size, ALL.length, 'ids are unique');
+for (const c of ALL) { const r = rules(c), t = a => a.map(x => x.join(' ')).join(' ');
+  assert(c.type === 'time' ? c.h === 0 : c.h >= 1 && c.h <= 7, c.name + ' cost'); assert(c.say && c.art, c.name); for (const s of [r.top, r.dream]) { assert(t(s).length <= 95, `${c.name} is too wordy`); assert(!/undefined|NaN|null/.test(t(s)), c.name + ' text'); }
+  assert(c.type === 'folk' || r.top.length, c.name + ' does nothing'); const known = Object.keys(c.a).length + Object.keys(c.z || {}).length; assert(c.type === 'folk' ? known === r.top.length + r.dream.length : true, c.name + ' has an ability its text doesn’t show'); }
+for (const k in STARTERS) assert.deepEqual(deckIssues(STARTERS[k]), [], k); assert.equal(CARD['quiet-hour'].r, 'b');
 
-// ---- Random games with every card and 2 to 4 players.
-const strip = s => JSON.stringify({ ...s, ev: 0 });
-for (let g = 0; g < 1500; g++) {
-  const r = E.rng(g), n = 2 + g % 3, pick = a => a[(r() * a.length) | 0], D = [...Array(n)].map(() => r() < .3 ? deck(pick(fams)) : { dreamer: pick(DREAMERS), cards: [...openPack(r), ...openPack(r)].map(x => CARD[x.id]) }), first = g % n, s = E.newGame(D, r, { first }); let steps = 0;
-  assert.equal(s.cur, first); if (g % 3 === 0) s.ev = [];
-  while (!s.over) {
-    const deep = g % 5 === 0, i = s.cur, low = Math.min(...s.p.map(q => q.t)), L0 = s.p.reduce((a, q) => a + q.L, 0); if (!s.raid) assert.equal(s.p[i].t, low, 'whoever is furthest behind acts'); else assert.equal(i, s.raid.j, 'the defender chooses'); assert(s.raid || s.p.every((q, j) => q.t > low || j === i || q.wait > s.p[i].wait), 'ties go to whoever waited longest');
-    const a = E.actions(s), x = { ...pick(a) }, c = E.clone(s), before = deep && strip(s); const card = x.k === 'play' ? s.p[i].hand[x.i] : x.k === 'power' ? s.p[i].dr : null;
-    if (card && r() < .7) { const t = E.targets(s, card); if (t) x.tg = t.list.length ? pick(t.list) : null; }
-    if (x.k === 'raid') { assert(E.open(s, x.j) && s.p[i].day >= 1 && x.ids.length && x.ids.every(id => E.canRaid(s.p[i].team.find(f => f.id === id)))); if (r() < .5) x.ids = x.ids.filter((_, k) => !k || r() < .5); }
-    if (x.k === 'block') { assert.equal(E.blockIssue(s, x.b), null, 'the computer only makes legal blocks'); if (r() < .6) { const b = {}; for (const id of s.raid.ids) if (r() < .7) b[id] = pick(E.blockers(s)).id; if (!E.blockIssue(s, b)) x.b = b; } } // now and then, any legal block at all
-    if (deep) { E.apply(c, x); assert.equal(strip(s), before, 'a clone must not leak'); } E.apply(s, x); if (deep) assert.equal(strip(c), strip(s), 'same action, same result'); assert(++steps < 1500, 'game never ends');
-    for (const q of s.p) { assert(q.t >= 0 && q.L >= 0 && q.hand.length <= 9 && q.dn >= 0 && q.team.length <= 6 && q.keep.length <= 3); assert.equal(q.hand.length + q.dn + q.disc.length + q.team.length + q.keep.length, 24, 'no card is lost or copied'); }
-    if (x.k === 'raid' || x.k === 'block') assert(s.p.reduce((a, q) => a + q.L, 0) >= L0, 'stealing moves lanterns, never loses them');
+// ---------- particular rules ----------
+const none = { dreamer: CARD['torch-bear'], cards: [] };
+/** A table to test on. p: [{ hand, team: [[id, more]], time, keep, al, L, dr }] */
+function table(p, o = {}) { const s = E.newGame(p.map(() => none), E.rng(1), { first: 0, ev: [] }); Object.assign(s, { night: false }, o);
+  p.forEach((x, i) => { const q = s.p[i]; q.hand = of(x.hand || []); q.deck = of(x.deck || Array(20).fill('paper-boy')); q.dn = q.deck.length; q.time = H(x.time ?? 5); q.h = q.time.length; q.x = 0; q.L = x.L || 20; q.keep = of(x.keep || []); q.al = of(x.al || []); if (x.dr) q.dr = CARD[x.dr];
+    q.team = (x.team || []).map(([id, m]) => ({ c: id === 'moth' ? MOTH : CARD[id], z: s.night, r: true, n: false, b: 0, s: 0, id: s.nid++, ...m })); }); s.ev = []; return s; }
+const id = (s, i, k) => s.p[i].team[k].id, L20 = s => s.p.map(q => q.L), names = (s, i) => s.p[i].team.map(f => f.c.id);
+const play = (s, c, tg = null) => E.apply(s, { k: 'play', i: s.p[s.cur].hand.findIndex(x => x.id === c), tg });
+let s = table([{ team: [['paper-boy'], ['someone-s-grandad']] }, { team: [['pocket-watchdog', { r: false }], ['cuckoo-courier', { r: false }]] }]);
+E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0), id(s, 0, 1)] }); assert.equal(s.cur, 1); assert.deepEqual(E.blockers(s).map(f => f.c.id), ['pocket-watchdog'], 'only a Guard blocks when tired');
+assert(E.blockIssue(s, {}), 'Guards have to block'); E.apply(s, { k: 'block', b: { [id(s, 1, 0)]: id(s, 0, 0) } }); assert.deepEqual(L20(s), [20, 16], 'unblocked Glow puts out lanterns'); assert.deepEqual(names(s, 0), ['someone-s-grandad']); assert.equal(s.p[0].disc[0].id, 'paper-boy'); assert.equal(s.cur, 0, 'the raider carries on'); assert(!E.open(s, 1), 'one raid a turn');
+s = table([{ team: [['midnight-tailor']] }, { team: [['paper-boy'], ['match-seller']] }]); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); E.apply(s, { k: 'block', b: { [id(s, 1, 0)]: id(s, 0, 0), [id(s, 1, 1)]: id(s, 0, 0) } }); assert.deepEqual([names(s, 0).length, names(s, 1).length], [0, 1], 'two block together: 6 beats 5, and 5 beats only one of them'); assert.deepEqual(L20(s), [20, 20]);
+s = table([{ team: [['dust-moth']] }, { team: [['someone-s-grandad']] }]); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); assert.deepEqual(L20(s), [20, 19], 'nobody could block Flutter');
+s = table([{ team: [['dust-moth']] }, { team: [['pocket-watchdog']] }]); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); assert(E.blockIssue(s, {}), 'Guards can and must block Flutter');
+s = table([{ team: [['night-bus']] }, { team: [['paper-boy']] }], { night: true }); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); E.apply(s, { k: 'block', b: { [id(s, 1, 0)]: id(s, 0, 0) } }); assert.deepEqual(L20(s), [20, 15], 'Heavy');
+s = table([{ team: [['pillow-thief']], L: 10 }, { L: 9 }], { night: true }); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); assert.deepEqual(L20(s), [13, 6], 'Thief');
+s = table([{ team: [['stairwell-ghost'], ['paper-boy']] }, { team: [['someone-s-grandad']], hand: ['lights-out'] }]); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0), id(s, 0, 1)] }); E.apply(s, { k: 'block', b: { [id(s, 1, 0)]: id(s, 0, 0) } }); assert.equal(s.cur, 1, 'the defender may play a Surprise'); play(s, 'lights-out'); assert(s.night); assert.deepEqual(L20(s), [20, 18]); assert.deepEqual([names(s, 0).length, names(s, 1).length], [2, 0], 'at night the Ghost is stronger');
+s = table([{ team: [['paper-boy']], hand: ['hot-cocoa'] }, { team: [['someone-s-grandad']], hand: ['wrong-time'] }]); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); E.apply(s, { k: 'block', b: { [id(s, 1, 0)]: id(s, 0, 0) } }); assert.equal(s.cur, 0, 'raider first'); play(s, 'hot-cocoa', { i: 0, id: id(s, 0, 0) }); assert.equal(s.cur, 1); play(s, 'wrong-time', { i: 0, id: id(s, 0, 0) }); assert(!s.raid); assert.equal(s.p[0].hand[0].id, 'paper-boy'); assert.equal(names(s, 1).length, 1);
+s = table([{ team: [['paper-boy']], hand: ['hush-now'] }, { team: [['match-seller']] }]); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); E.apply(s, { k: 'block', b: { [id(s, 1, 0)]: id(s, 0, 0) } }); play(s, 'hush-now', { i: 1, id: id(s, 1, 0) }); assert.deepEqual(L20(s), [20, 20], 'once blocked, it stays blocked');
+s = table([{ hand: ['quiet-hour', 'quiet-hour', 'paper-boy'], time: 1 }, {}]); play(s, 'quiet-hour'); assert.equal(s.p[0].h, 2); assert(!E.canPlay(s, HOUR), 'one hour a turn'); assert(!E.canSet(s)); play(s, 'paper-boy'); assert.equal(s.p[0].h, 0); assert(!E.canRaid(s, 0, s.p[0].team[0]), 'new Folk wait'); E.apply(s, { k: 'end' }); assert(!s.night); E.apply(s, { k: 'end' }); assert(s.night, 'night after everybody’s turn'); assert(s.p[0].team[0].z); assert.equal(s.p[0].h, 2); assert(E.canRaid(s, 0, s.p[0].team[0]));
+s = table([{ hand: ['whale-in-the-attic'], time: 0 }, {}]); E.apply(s, { k: 'set', i: 0 }); assert.equal(s.p[0].h, 1, 'any card can be an hour');
+s = table([{ team: [['early-bird', { n: true }]] }, {}]); assert(E.canRaid(s, 0, s.p[0].team[0]), 'Quick');
+s = table([{ team: [['yawning-cat'], ['barefoot-baker']], keep: ['music-box'], hand: ['lights-out'] }, { al: ['bedtime'], team: [['pillow-thief']] }]); play(s, 'lights-out'); assert.deepEqual(names(s, 0), ['barefoot-baker'], 'Bedtime rings at Nightfall'); assert.equal(s.p[0].L, 22, 'Music Box'); assert.equal(s.p[0].hand.length, 1, 'the Cat falls asleep: draw'); assert.equal(names(s, 1).length, 0);
+s = table([{ hand: ['daylight-saving'], time: 6 }, {}]); play(s, 'daylight-saving'); E.apply(s, { k: 'end' }); assert.equal(s.turn, 0, 'another turn'); assert(!s.night); E.apply(s, { k: 'end' }); assert.equal(s.turn, 1);
+s = table([{ hand: ['sticky-fingers'] }, { L: 2 }, { L: 2 }]); play(s, 'sticky-fingers'); assert(s.over); assert.equal(s.winner, 0, 'last one glowing wins');
+s = table([{ team: [['night-bus']] }, { L: 5 }, {}]); E.apply(s, { k: 'raid', j: 1, ids: [id(s, 0, 0)] }); assert(s.p[1].out && !s.over); E.apply(s, { k: 'end' }); assert.equal(s.cur, 2, 'skips players who are out'); E.apply(s, { k: 'end' }); assert(s.night);
+s = table([{}, { deck: ['paper-boy'] }]); E.apply(s, { k: 'end' }); assert.deepEqual([s.p[1].L, s.p[1].hand.length], [17, 1], 'no cards left costs lanterns');
+s = table([{ hand: Array(9).fill('paper-boy') }, {}]); E.apply(s, { k: 'end' }); E.apply(s, { k: 'end' }); assert.deepEqual([s.p[0].hand.length, s.p[0].disc.length], [9, 2], 'a full hand');
+s = table([{ hand: ['lantern-festival'], deck: [] }, {}]); play(s, 'lantern-festival'); assert.equal(s.p[0].L, 17, 'no cards left: no more lighting');
+s = table([{ team: [['firefly-jar']], keep: ['storm-lantern'] }, {}]); E.apply(s, { k: 'end' }); E.apply(s, { k: 'end' }); assert(s.night); assert.deepEqual(L20(s), [20, 20]); E.apply(s, { k: 'end' }); E.apply(s, { k: 'end' }); assert.deepEqual(L20(s), [21, 19], 'Storm Lantern');
+s = table([{ dr: 'grandmother-clock' }, { team: [['paper-boy']] }]); E.apply(s, { k: 'power', tg: { i: 1, id: id(s, 1, 0) } }); E.apply(s, { k: 'end' }); assert(!s.p[1].team[0].r, 'tired through their next turn'); E.apply(s, { k: 'end' }); E.apply(s, { k: 'end' }); assert(s.p[1].team[0].r);
+
+// ---------- random play never breaks anything ----------
+const snap = t => JSON.stringify({ ...t, ev: 0, c: 0 }, (k, v) => v && v.say ? v.id : v); let moves = 0; const G = +process.env.G || 160, kinds = new Set();
+for (let g = 0; g < G; g++) {
+  const r = E.rng(g + 1), n = 2 + g % 3, decks = [...Array(n)].map(() => ({ dreamer: DREAMERS[(r() * DREAMERS.length) | 0], cards: E.shuffle([...CARDS, ...CARDS], r).slice(0, DECK_SIZE) })), t = E.newGame(decks, r, { first: g % n, ev: [] }), wild = AI.random(r), A = g % 4 ? wild : AI.greedy(r);
+  const total = q => q.dn + q.hand.length + q.disc.length + q.time.length + q.keep.length + q.al.length + q.team.filter(f => !f.c.token).length; t.p.forEach(q => { const h = q.hand.filter(c => c.type === 'time').length; assert(h >= 2 && h <= 4, 'a playable first hand'); });
+  for (let k = 0; !t.over; k++) {
+    assert(k < 6000, 'game ' + g + ' never ends'); const was = snap(t), a = t.raid?.step === 'block' ? { k: 'block', b: E.autoBlock(t) } : A(t); assert.equal(snap(t), was, 'thinking changes nothing');
+    if (a.k === 'block') assert.equal(E.blockIssue(t, a.b), null); const twin = E.clone(t); moves++; kinds.add(a.k); t.ev = []; E.apply(t, a); E.apply(twin, a); assert.equal(snap(twin), snap(t), 'a copy plays out the same');
+    if (k % 40 === 0) assert.equal(JSON.stringify(E.clone(JSON.parse(JSON.stringify({ ...t, ev: null })))), JSON.stringify(E.clone(t)), 'survives saving');
+    t.p.forEach((q, i) => { assert.equal(total(q), DECK_SIZE + HOURS, 'no card is lost or copied'); assert(q.L >= 0 && !!q.out === (q.L === 0)); assert(q.h >= 0 && q.hand.length <= 12 && q.team.length <= 8 && q.keep.length <= 3); q.team.forEach(f => assert(E.glow(t, i, f) >= 0)); if (q.out) assert(!q.team.length); }); assert(t.over || !t.p[t.cur].out, 'nobody who is out gets a turn');
   }
-  assert(s.winner === -1 || s.p[s.winner].L === Math.max(...s.p.map(q => q.L)) || s.p[s.winner].L >= s.c.goal);
+  assert(E.alive(t).length <= 1);
 }
+for (const k of ['play', 'set', 'raid', 'block', 'pass', 'power', 'end']) assert(kinds.has(k), k + ' never happened');
 
-// ---- Particular rules.
-const F = (h, w, d, a = {}, z = {}) => ({ id: `x${h}${w}${d}`, name: 'x', type: 'folk', folk: true, h, w, d, a, z }), blank = { type: 'dreamer', a: { draw: 1 }, h: 1 };
-const table = (...teams) => { const s = E.newGame(teams.map(() => ({ dreamer: blank, cards: Array(24).fill(F(1, 1, 1)) })), E.rng(1)); teams.forEach((t, i) => s.p[i].team = t.map(([c, z, r = true]) => ({ c, z: !!z, r, id: s.nid++ }))); return s; };
-const day1 = s => { s.p.forEach(q => { q.day = 1; q.t = 12; }); return s; }, id = (s, i, k) => s.p[i].team[k].id, raid = (s, j, ...k) => E.apply(s, { k: 'raid', j, ids: k.map(k => id(s, 0, k)) }), block = (s, ...p) => { const b = Object.fromEntries(p.map(([x, y]) => [id(s, 0, x), id(s, 1, y)])), w = E.blockIssue(s, b); if (!w) E.apply(s, { k: 'block', b }); return w; };
-{ const s = table([[F(2, 4, 1)]], []); assert(!E.open(s, 1), 'nobody raids before their first Midnight'); day1(s); assert(E.open(s, 1)); raid(s, 1, 0); assert.deepEqual(s.p.map(q => [q.L, q.t]), [[11, 13], [9, 10]], 'no blockers: a lantern is stolen, and 2 hours come back'); assert(!s.raid && !s.p[0].team[0].r); assert.equal(s.p[1].hand.length, 6); }
-{ const s = day1(table([[F(2, 4, 1)], [F(2, 2, 1)], [F(1, 1, 1)]], [[F(1, 3, 2)], [F(1, 9, 9), 0, false]])); raid(s, 1, 0, 1, 2); assert.equal(s.cur, 1); assert.equal(E.blockers(s).length, 1, 'tired Folk can’t block'); assert(block(s, [0, 0], [1, 0]), 'one raider each'); assert.equal(block(s, [1, 0]), null); assert.equal(s.p[0].L, 12); assert(s.p[0].team[1].z && !s.p[1].team[0].z, '3 beats 2'); assert(s.p[1].shut); }
-{ const s = day1(table([[F(2, 4, 1)], [F(2, 2, 1)]], [[F(1, 4, 2, { guard: 1 }), 0, false], [F(1, 1, 1)]])); raid(s, 1, 0, 1); assert(block(s, [0, 1]), 'a Guard has to block'); assert.equal(block(s, [0, 0], [1, 0]), null, 'even tired, and two at once'); assert(s.p[0].team.every(f => f.z) && s.p[1].team[0].z, 'a tie beats both'); assert.deepEqual(s.p.map(q => q.L), [10, 10]); }
-{ const s = day1(table([[F(2, 4, 1)]], [[F(1, 9, 3), 1]])); raid(s, 1, 0); block(s, [0, 0]); assert.equal(s.p[1].team.length, 0, 'a beaten dreamer is gone'); }
-{ const s = day1(table([[F(2, 4, 3, {}, { walk: 1 }), 1]], [[F(1, 9, 3)]])); raid(s, 1, 0); block(s, [0, 0]); assert(!s.p[0].team[0].z, 'a beaten sleepwalker wakes up'); }
-{ const s = day1(table([[F(2, 4, 1)], [F(2, 4, 1)]], [], [])); s.p[0].L = 15; s.p[1].t = 20; raid(s, 1, 0, 1); assert(s.p[0].L === 17 && !s.over && s.cur === 2, 'rivals get a chance first'); E.apply(s, { k: 'rest' }); assert(s.over && s.winner === 0, 'still there when the next turn starts'); }
-{ const s = day1(table(Array(5).fill([F(1, 1, 1)]), [])); raid(s, 1, 0, 1, 2, 3, 4); assert.equal(s.p[0].L, 13, 'three lanterns at most'); }
-{ const s = table([[F(1, 1, 1), 0, false]], []); E.apply(s, { k: 'rest' }); assert(s.p[0].t === 2 && s.p[0].team[0].r); }
-{ const s = table([[F(1, 1, 1), 0, false]], []); s.p[0].t = 11; s.p[1].t = 11; const h = s.p[0].hand.length; E.apply(s, { k: 'rest' }); assert.equal(s.p[0].day, 1); assert(s.p[0].team[0].r); assert.equal(s.p[0].hand.length, h + 4); }
-{ const s = table([[F(1, 1, 1)], [F(1, 1, 1)]], []); s.p[0].hand = [CARD.overwound]; E.apply(s, { k: 'play', i: 0 }); assert.equal(s.al[0].at, 5); s.p[0].t = 5; s.p[1].t = 4; s.cur = 1; E.apply(s, { k: 'rest' }); assert.equal(s.al.length, 0); assert.equal(s.p[1].t, 9, 'an alarm rings once everyone reaches it'); }
-{ const s = table([[F(1, 3, 1), 0], [F(1, 1, 1, {}, { aura: 2 }), 1], [F(1, 1, 1, { crowd: 1 }), 0]], []); assert.deepEqual(s.p[0].team.map(f => E.glow(s, 0, f)), [5, 1, 5]); }
+// ---------- the lesson says what really happens ----------
+{ const t = L.setup(), script = L.RIVAL.slice(), see = []; const rival = () => { while (t.cur === 1 && script.length) { const a = L.act(script.shift(), t); assert(!('i' in a) || a.i >= 0); E.apply(t, a); } };
+  for (const q of L.STEPS) { rival(); assert.equal(t.cur, 0, q.t); see.push(`${q.t}: L ${L20(t)} h ${t.p[0].h}/${t.p[0].time.length} ${t.night ? 'night' : 'day'}`); if (!q.tap) continue; assert.equal(q.tap.length, q.say.length, q.t); const me = t.p[0], last = q.tap.at(-1), nm = x => x.split(':').at(-1), f = x => me.team.find(f => f.c.id === nm(x)).id;
+    if (last === '#g-end') E.apply(t, { k: 'end' }); else if (last === '#b-done') { assert(t.raid); E.apply(t, { k: 'block', b: { [f(q.tap[0])]: t.raid.ids[0] } }); } else if (last === '#s-go') { assert.equal(t.raid.step, 'fight'); play(t, nm(q.tap[0]), { i: 0, id: f(q.tap[1]) }); }
+    else if (q.tap[0].startsWith('#folk')) { assert(q.tap.slice(0, -1).every(x => E.canRaid(t, 0, me.team.find(g => g.id === f(x))))); E.apply(t, { k: 'raid', j: 1, ids: q.tap.slice(0, -1).map(f) }); } else { const c = CARD[nm(q.tap[0])]; assert(E.canPlay(t, c), q.t + ' ' + c.name); play(t, c.id); } }
+  assert(!script.length); const at = k => see.find(x => x.startsWith(k)); assert.match(at('Two hours'), /h 2\/2 day/); assert.match(at('Night has'), /20,20.*night/); assert.match(at('It’s day'), /20,20 h 3\/3 day/); assert.match(at('That’s how'), /20,18 h 3\/4 day/); assert.match(at('Your Dreamer'), /h 0\/4/); assert.deepEqual(names(t, 1), []); assert.deepEqual(names(t, 0), ['paper-boy', 'stairwell-ghost', 'night-watchman']); }
 
-// ---- The lesson: replay it and check that what it says is true.
-{ const s = E.newGame(L.DECKS.map(d => ({ dreamer: CARD[d.dreamer], cards: d.cards })), E.rng(3)); s.p.forEach((q, i) => { q.hand = L.HANDS[i].slice(); q.deck = L.DECKS[i].cards.slice(); q.dn = q.deck.length; q.t = L.START; }); const script = L.RIVAL.slice(), f = (i, id) => s.p[i].team.find(x => x.c.id === id);
-  for (const st of L.STEPS) { if (st.mine || st.tap) while (s.cur === 1) { assert(script.length, st.t + ': the rival has nothing left to do'); E.apply(s, L.act(script.shift(), s)); } const m = st.at?.match(/^#folk:(\d):(.+)$/); if (m) assert(f(+m[1], m[2]), st.t); if (!st.tap) continue;
-    assert.equal(st.tap.length, st.say.length); const [k, ...v] = st.tap[0].split(':'); if (k === '#card') { const i = s.p[0].hand.findIndex(c => c.id === v[0]); assert(i >= 0, st.t); E.apply(s, { k: 'play', i }); } else if (k === '#g-rest') E.apply(s, { k: 'rest' }); else if (k === '#block') { const b = { [s.raid.ids[0]]: f(0, v[0]).id }; assert.equal(E.blockIssue(s, b), null); assert.equal(E.glow(s, 0, f(0, v[0])), 5); assert.equal(E.glow(s, 1, s.p[1].team.find(x => x.id === s.raid.ids[0])), 4); E.apply(s, { k: 'block', b }); assert(f(1, 'silk-cousins').z); }
-    else { const ids = st.tap.slice(0, -1).map(t => f(0, t.split(':')[2]).id); assert(E.open(s, 1) && s.p[0].team.every(E.canRaid)); E.apply(s, { k: 'raid', ids, j: 1 }); assert.equal(s.cur, 1); const a = L.act(script.shift(), s); assert.equal(E.blockIssue(s, a.b), null); E.apply(s, a); assert(f(1, 'porch-sitter').z); assert.deepEqual(s.p.map(q => q.L), [11, 9]); }
-    if (st.t === 'Bring someone home') assert.deepEqual(s.p.map(q => q.t), [10, 8]); if (st.t === 'Your turn again') assert.equal(s.p[0].t, 12); if (st.t === 'Get everyone ready') { assert.deepEqual(s.p.map(q => q.L), [10, 10]); assert.equal(s.p[0].t, 13); } }
-  assert.equal(script.length, 0); }
-
-for (let g = 0; g < 2000; g++) { const p = openPack(E.rng(g)), c = p.map(x => CARD[x.id]), k = r => c.slice(0, 11).filter(x => x.r === r).length;
-  assert.equal(new Set(p.map(x => x.id)).size, 12); assert.deepEqual([k('c'), k('u'), k('r')], [7, 3, 1]); assert(c.filter(x => x.h <= 2).length >= 4 && c.filter(x => x.folk).length >= 7 && c.every(x => x.type !== 'dreamer')); }
-console.log('ok', CARDS.length, 'cards and', DREAMERS.length, 'Dreamers');
+// ---------- packs ----------
+{ const r = E.rng(5), seen = {}; for (let k = 0; k < 600; k++) { const p = openPack(r); assert.equal(new Set(p.map(x => x.id)).size, 12); assert.equal(p.filter(x => x.moonlit).length, 1); p.forEach(x => { assert.notEqual(CARD[x.id].r, 'b'); seen[x.id] = 1; }); } assert.equal(Object.keys(seen).length, CARDS.length, 'every card can be found'); }
+console.log(`ok: ${CARDS.length} cards and ${DREAMERS.length} Dreamers, ${G} random games, ${moves} moves`);

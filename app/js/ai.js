@@ -1,33 +1,47 @@
 import * as E from './engine.js';
-const KEEP = { bright: 1.6, midnight: 1.2, onSleep: 0.8, easy: 0.5, swift: 1.3, smallBlock: 0.9, smallBright: 1.1, toll: 0.8 };
-// Roughly how well player i is doing, measured in lanterns.
+const KEEP = { bright: 3, nightBright: 1.6, smallBright: 2, swift: 1.5, shelter: 2, onLight: 2, onFlip: 2 };
+// Roughly how well player i is doing, measured in cards.
 function side(s, i) {
-  const q = s.p[i], left = E.END(s) - q.t, late = Math.min(1, left / 18), near = q.L / s.c.goal; let v = q.L * (1 + near * 0.35), g = 0;
-  for (const f of q.team) { v += E.worth(s, i, f) * (0.25 + 0.75 * late); if (E.canRaid(f)) v += 0.28 * late; if (E.isGuard(f)) g++; }
-  if (g) v += 0.25; for (const k of q.keep) for (const x in k.a) v += (KEEP[x] || 0) * late;
-  v += Math.min(q.hand.length, 7) * 0.17 * late + (q.pw ? 0.15 * late : 0) - q.t * 0.2;
-  for (const a of s.al) if (a.i === i) v += (a.c.a.light ? 1.5 : 0.7);
+  const q = s.p[i]; if (q.out) return -40; let v = E.lifeWorth(q.L), hold = 0;
+  for (const f of q.team) v += E.worth(s, i, f);
+  for (const k of q.keep) { for (const x in k.a) v += KEEP[x] || 0; if (k.a.turn) v += E.effectWorth(k.a.turn) * 2; if (k.a.nightfall) v += E.effectWorth(k.a.nightfall); }
+  for (const c of q.al) v += E.effectWorth(c.a) * .85 + (c.a.hushSmall ? 1 : 0);
+  let tm = 0; for (const c of q.hand) if (c.type === 'time') tm++; else { v += 1.25; if (c.now && c.h <= q.h) hold += .25; }
+  const T = q.time.length; v += Math.min(tm, 2) * .6 + Math.min(tm, 5) * .1 + hold; for (let k = 1; k <= T; k++) v += k <= 4 ? 1.9 : k <= 7 ? 1.2 : .3;
   return v;
 }
-function value(s, i) {
-  if (s.over) return s.winner === i ? 100 : s.winner < 0 ? 0 : -100;
-  let m = -1e9, t = 0; s.p.forEach((_, j) => { if (j !== i) { const v = side(s, j); m = Math.max(m, v); t += v; } });
-  return side(s, i) - 0.6 * m - 0.4 * t / (s.p.length - 1);
+// What the others could do to player i before their next turn, counting who is left to block.
+function danger(s, i) {
+  const q = s.p[i], B = E.blockers(s, i).map(f => [E.glow(s, i, f), f]).sort((a, b) => b[0] - a[0]); let t = 0;
+  s.p.forEach((o, j) => { if (j === i || o.out) return; const R = o.team.map(f => [E.glow(s, j, f) , f]).sort((a, b) => b[0] - a[0]), used = new Set(); let d = 0; for (const [g, f] of R) { const b = B.find(x => !used.has(x) && E.canBlock(x[1], f) && x[0] * 2 >= g); if (b) used.add(b); else d += g; } t = Math.max(t, d); });
+  return t;
 }
-export const random = r => s => { const a = E.actions(s); return a[(r() * a.length) | 0]; };
-const after = (s, a) => { const t = E.clone(s); E.apply(t, a); if (t.raid && !s.raid) E.apply(t, { k: 'block', b: E.autoBlock(t) }); return t; }; // expects a rival to block well
-export const greedy = (r, noise = 0.05) => s => { const i = s.cur; let b = null, bv = -1e9;
-  for (const a of E.actions(s)) { const v = value(after(s, a), i) + r() * noise; if (v > bv) { bv = v; b = a; } } return b; };
-// Thinks ahead: shortlists moves, then plays on a while from each. It never peeks: hidden cards are reshuffled every time.
-export const planner = (r, K = 5, N = 10, depth = 5) => { const pol = greedy(r, 0.3); return s => { const i = s.cur;
-  const c = E.actions(s).map(a => ({ a, v: value(after(s, a), i), w: 0 })).sort((x, y) => y.v - x.v).slice(0, K);
-  if (c.length === 1 || c[0].v > 50) return c[0].a;
+function value(s, i) {
+  if (s.over) return s.winner === i ? 200 : -200; if (s.p[i].out) return -200;
+  let m = -1e9, t = 0, n = 0; s.p.forEach((q, j) => { if (j !== i) { const v = side(s, j); if (!q.out) m = Math.max(m, v); t += v; n++; } });
+  const d = danger(s, i), L = s.p[i].L;
+  return side(s, i) - .5 * m - .5 * t / n - (E.lifeWorth(L) - E.lifeWorth(L - d)) * .4;
+}
+export const random = r => s => { const a = E.actions(s); if (r() < .5) { const b = a.filter(x => x.k !== 'end'); if (b.length) return b[(r() * b.length) | 0]; } return a[(r() * a.length) | 0]; };
+const quiet = t => { while (t.raid && !t.over) E.apply(t, t.raid.step === 'block' ? { k: 'block', b: E.autoBlock(t) } : { k: 'pass' }); return t; }; // expects sensible blocks and no Surprises
+const after = (s, a) => { const t = E.clone(s); E.apply(t, a); return quiet(t); };
+/** kind: how much this player minds piling on to somebody who has already been raided since their last turn.
+    Best next step by looking at the table after each one. Ending the turn is judged by the table as it is now. */
+function rank(s, r, noise, few, kind = 0) {
+  const i = s.cur, now = s.raid ? null : value(s, i); let A = E.actions(s);
+  if (few) { const n = {}; A = A.filter(a => !a.tg || (n[a.i ?? 'p'] = (n[a.i ?? 'p'] || 0) + 1) <= 3); }
+  return A.map(a => { let v; if (a.k === 'end') v = now; else { const t = after(s, a); v = value(t, i) - (a.k === 'set' ? .5 : 0) - (a.k === 'raid' && !t.over ? kind * s.p[a.j].hit : 0); } return { a, v: v + r() * noise }; }).sort((x, y) => y.v - x.v);
+}
+export const greedy = (r, noise = .05, few = false, kind = 0) => s => rank(s, r, noise, few, kind)[0].a;
+// Thinks ahead: shortlists steps, then plays on from each. It never peeks: hidden cards are reshuffled every time.
+export const planner = (r, K = 4, N = 5) => { const pol = greedy(r, .3, true); return s => {
+  const i = s.cur, c = rank(s, r, 0).slice(0, K).map(x => ({ ...x, w: 0 })); if (c.length === 1 || c[0].v > 100) return c[0].a; if (c[0].v - c[1].v > 6) return c[0].a;
   for (let n = 0; n < N; n++) { const base = E.clone(s); base.seed = (r() * 2 ** 31) | 0;
     base.p.forEach((q, j) => { const d = q.deck.slice(0, q.dn); if (j === i) q.deck = E.shuffle(d, r); else { const pool = E.shuffle([...q.hand, ...d], r); q.hand = pool.splice(0, q.hand.length); q.deck = pool; } });
-    for (const x of c) { const t = after(base, x.a); let k = depth * s.p.length; while (!t.over && k--) E.apply(t, pol(t)); x.w += Math.max(-12, Math.min(12, value(t, i))); } }
-  c.sort((x, y) => y.w - x.w); return c[0].a; }; };
+    for (const x of c) { const t = E.clone(base), stop = t.turns + s.p.length; E.apply(t, x.a); let k = 40; while (!t.over && t.turns < stop && k--) E.apply(t, pol(t)); x.w += Math.max(-60, Math.min(60, value(t, i))); } }
+  c.sort((x, y) => y.w - x.w || y.v - x.v); return c[0].a; }; };
 export const LEVELS = {
-  easy: { name: 'Dozy', blurb: 'Half asleep. Good for learning.', coins: 40, make: r => greedy(r, 6) },
-  normal: { name: 'Restless', blurb: 'Plays a solid game.', coins: 60, make: r => greedy(r, 0.05) },
+  easy: { name: 'Dozy', blurb: 'Half asleep. Good for learning.', coins: 40, make: r => greedy(r, 7, false, 12) },
+  normal: { name: 'Restless', blurb: 'Plays a solid game.', coins: 60, make: r => greedy(r, .05, false, 5) },
   hard: { name: 'Wide Awake', blurb: 'Thinks ahead.', coins: 90, make: r => planner(r) },
 };

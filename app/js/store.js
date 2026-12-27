@@ -12,7 +12,7 @@ function clean(x) { // tolerate old or damaged saves: unknown cards are dropped,
   s.own = Object.fromEntries(Object.entries(s.own || {}).filter(([k]) => CARD[k]).map(([k, v]) => [k, Math.min(MAX_COPIES, num(v))]));
   s.moon = Object.fromEntries(Object.entries(s.moon || {}).filter(([k, v]) => CARD[k] && v));
   s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && Array.isArray(d.cards)).map((d, i) => ({ id: String(d.id || 'd' + i), name: String(d.name || 'Deck').slice(0, 24), dreamer: CARD[d.dreamer]?.type === 'dreamer' ? d.dreamer : null, cards: d.cards.filter(c => CARD[c] && CARD[c].type !== 'dreamer') }));
-  if (s.v !== 2) convert(s); if (s.rules !== 3) { s.rules = 3; if (s.started) { s.news = 1; s.learned = 0; } } // raids and blocking are new: say so once
+  if (s.v !== 2) convert(s); if (s.rules !== 4) { s.rules = 4; if (s.started) { s.news = 1; s.learned = 0; } } // Time cards, day and night are new: say so once
   s.rivals = [1, 2, 3].includes(s.rivals) ? s.rivals : 1;
   s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {};
   return s;
