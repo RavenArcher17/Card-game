@@ -45,7 +45,7 @@ CARDS = {
     'lamp-oil': "An ornate glass bottle of glowing amber lamp oil with a cork and a brass tag, golden light swirling inside like honey, on a wet cobblestone step.",
     'grand-opening': "Heavy crimson theatre curtains with gold tassels sweeping open to a blaze of golden stage light, confetti in the air, empty chairs waiting in front.",
     # Sleepwalkers
-    'snoring-moon': "An enormous round full moon with a chubby human face right in the middle of it, eyes closed, wearing a long striped nightcap, mouth wide open in a tremendous snore that blows clouds and chimney smoke across crooked rooftops. The moon itself is the sleeper and fills most of the sky. No bed, no child.",
+    'snoring-moon': "A living full moon floating high in the night sky: the whole round silver cratered moon is one gigantic chubby face with puffy cheeks, a big round nose and closed eyes, fast asleep, its huge open mouth snoring out a swirl of clouds and stars, a long striped knitted hat pulled over the top of the moon. Tiny crooked rooftops far below.",
     'sofa-captain': "A stout jolly old captain with a short round white beard and a white peaked cap, wearing blue striped pyjamas and woolly socks, standing heroically with one foot on the arm of a big plush blue sofa that sails like a ship through moonlit clouds, a cushion under one arm.",
     'pillow-thief': ("A mischievous plump white pillow with a cheeky face, small arms and a burglar's eye mask, tiptoeing across a bedroom with a stolen smaller pillow under its arm.",
                      "A plump white pillow with a burglar's eye mask and closed smiling eyes, asleep on an enormous heap of stolen pillows, feathers drifting in the moonlight."),
