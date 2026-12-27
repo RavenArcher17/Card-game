@@ -61,28 +61,28 @@ const raidOut = () => G.sel.ids.map(id => me().team.find(f => f.id === id));
 /** The text and buttons under the board: { say, go: [text, action], set, look, all }. */
 function choice() {
   const s = G.s, x = G.sel, q = me(), T = G.tgt; if (!x) return null;
-  if (x.k === 'folk') { const f = q.team.find(f => f.id === x.id), nm = f.c.name; return { say: !f.r ? `<b>${nm} is tired.</b> It’ll be ready at the start of your next turn${E.isGuard(f) ? ', but Guards can always block' : ''}.` : q.raided ? `<b>${nm} is ready to block.</b> You’ve already raided this turn.` : `<b>${nm} is new here.</b> It can block, and it can raid from your next turn.`, look: f.c }; }
+  if (x.k === 'folk') { const f = q.team.find(f => f.id === x.id), nm = f.c.name; return { say: !f.r ? `<b>${nm} is tired.</b> It’ll be ready at the start of your next turn${E.isGuard(f) ? ', but Guards can always block' : ''}.` : !E.raidsLeft(q) ? `<b>${nm} is ready to block.</b> You’ve already raided this turn.` : `<b>${nm} is new here.</b> It can block, and it can raid from your next turn.`, look: f.c }; }
   if (x.k === 'raid') {
     const F = raidOut(), one = F.length === 1 && F[0], all = E.raiders(s).length > F.length, who = one ? one.c.name : `${F.length} Folk`, sum = F.reduce((t, f) => t + E.glow(s, G.me, f), 0);
-    if (T) { const B = E.blockers(s, T.i).filter(b => F.some(f => E.canBlock(b, f))).length; return { say: `<b>${who}, ${sum} Glow${one ? '' : ' in all'}.</b> ${B ? `${Cap(N(T.i))} has ${B} who can block. ` : 'Nobody can block! '}${sum >= s.p[T.i].L ? 'Enough to put out every lantern they have.' : 'You can raid once a turn.'}`, go: ['Raid!', { k: 'raid', ids: x.ids.slice(), j: T.i }], all, look: one ? one.c : null }; }
+    if (T) { const B = E.blockers(s, T.i).filter(b => F.some(f => E.canBlock(b, f))).length; return { say: `<b>${who}, ${sum} Glow${one ? '' : ' in all'}.</b> ${B ? `${Cap(N(T.i))} has ${B} who can block. ` : 'Nobody can block! '}${sum >= s.p[T.i].L ? 'Enough to put out every lantern they have.' : E.raidsLeft(q) > 1 ? 'You can raid twice this turn.' : q.raided ? 'This is your second raid this turn.' : 'You can raid once a turn.'}`, go: ['Raid!', { k: 'raid', ids: x.ids.slice(), j: T.i }], all, look: one ? one.c : null }; }
     return { say: `<b>${who} ready to raid.</b> Tap more Folk to send them too, then tap a rival’s name.`, all, look: one ? one.c : null };
   }
   const pw = x.k === 'power', c = pw ? q.dr : q.hand[x.i], t = E.targets(s, c), text = ruleHTML(c) || `<i class="say">${c.say}</i>`, set = !pw && c.type !== 'time' && E.canSet(s) ? { k: 'set', i: x.i } : null;
   if (pw && !E.powerOk(s)) return { say: `${text} <b>${!q.pw ? 'Used. It’s back next turn.' : q.h < c.h ? `It costs ${hrs(c.h)}. You have ${q.h}.` : 'You can’t use this right now.'}</b>`, look: c };
-  if (!pw && !E.canPlay(s, c)) return { say: `${text} <b>${c.type === 'time' ? 'You’ve already added an hour this turn.' : q.h < c.h ? `Costs ${hrs(c.h)}. You have ${q.h}.` : c.folk ? 'Your home is full.' : c.type === 'keepsake' ? 'You already have three Keepsakes.' : 'There’s nobody to use it on.'}</b>`, set, look: c };
+  if (!pw && !E.canPlay(s, c)) return { say: `${text} <b>${c.type === 'time' ? 'You’ve already added an hour this turn.' : q.h < c.h ? `Costs ${hrs(c.h)}. You have ${q.h}.` : c.folk ? 'Your home is full.' : c.type === 'keepsake' ? 'You already have three Keepsakes.' : s.hold !== null && c.a.night ? 'It has to stay day for now.' : 'There’s nobody to use it on.'}</b>`, set, look: c };
   const need = t?.list.length && !T;
   return { say: `${text}${need ? ` <b>${ASK[t.k]}</b>` : ''}`, go: need ? null : [c.type === 'time' ? 'Add hour' : `${pw ? 'Use' : 'Play'} · ${c.h}h`, pw ? { k: 'power', tg: T } : { k: 'play', i: x.i, tg: T }], set, look: c };
 }
 function hint() {
   const s = G.s, q = me(), nt = G.note ? `<span class="note">${G.note}</span>` : ''; if (s.over) return ''; if (s.cur !== G.me || G.busy) return G.mode === 'pass' ? nt : s.cur === G.me ? nt : `${Cap(N(s.cur))} is thinking…`;
-  const time = !q.set && q.hand.some(c => c.type === 'time'), can = q.hand.some(c => c.type !== 'time' && E.canPlay(s, c)), go = !q.raided && E.raiders(s).length;
+  const time = !q.set && q.hand.some(c => c.type === 'time'), can = q.hand.some(c => c.type !== 'time' && E.canPlay(s, c)), go = E.raidsLeft(q) && E.raiders(s).length;
   return `${nt}<b>Your turn.</b> ${time ? 'Play a Time card first, to have more hours to spend.' : can && go ? 'Play cards, or tap your Folk to raid.' : can ? 'You can still play a card.' : go ? 'Tap your Folk to send them raiding.' : 'Nothing left to do? End your turn.'}`;
 }
 function render() {
   if (!G) return; const s = G.s, a = aims(), q = me(), n = s.p.length;
   if (!G.lesson && !G.sel && !G.def) q.hand.sort((x, y) => (x.type === 'time') - (y.type === 'time') || x.h - y.h || (x.id < y.id ? -1 : 1)); // hours last, then by cost
   $('.game').classList.toggle('my', myTurn()); $('.game').classList.toggle('night', s.night);
-  const last = lastUp(); $('#g-sky').innerHTML = `${s.night ? icon.moon : icon.sun}<b>${s.night ? 'Night' : 'Day'}</b><span>${s.night ? 'Day breaks' : 'Night falls'} after ${last === G.me ? 'your turn' : esc(G.names[last])}</span>`;
+  const last = lastUp(); $('#g-sky').innerHTML = `${s.night ? icon.moon : icon.sun}<b>${s.night ? 'Night' : 'Day'}</b><span>${s.hold !== null && !s.p[s.hold].out ? `Until ${own(s.hold)} next turn` : `${s.night ? 'Day breaks' : 'Night falls'} after ${last === G.me ? 'your turn' : esc(G.names[last])}`}</span>`;
   $('#table').innerHTML = [...Array(n - 1)].map((_, k) => home((G.me + 1 + k) % n, a)).join('') + home(G.me, a);
   G.seen = {}; s.p.forEach(p => p.team.forEach(f => G.seen[f.id] = f.z));
   const ch = myTurn() ? choice() : null, on = (id, fn) => { const b = $(id); if (b) b.onclick = e => { e.stopPropagation(); fn(e); }; };
@@ -144,7 +144,7 @@ function tap(e) {
   if (h) { const i = +h.dataset.i; G.sel = G.sel?.k === 'card' && G.sel.i === i ? null : { k: 'card', i }; G.tgt = null; return render(); }
   if (f) { const id = +f.dataset.id, o = find(id);
     if (a.ids.has(id)) { G.tgt = G.tgt?.id === id ? null : { i: o.i, id }; return render(); }
-    if (o.i === G.me && !me().raided && E.canRaid(G.s, G.me, o.f)) { const was = G.sel?.k === 'raid' ? G.sel.ids : [], ids = was.includes(id) ? was.filter(x => x !== id) : [...was, id]; if (G.sel?.k !== 'raid') G.tgt = null; G.sel = ids.length ? { k: 'raid', ids } : null; if (G.sel) aimAuto(); else G.tgt = null; return render(); }
+    if (o.i === G.me && E.raidsLeft(me()) && E.canRaid(G.s, G.me, o.f)) { const was = G.sel?.k === 'raid' ? G.sel.ids : [], ids = was.includes(id) ? was.filter(x => x !== id) : [...was, id]; if (G.sel?.k !== 'raid') G.tgt = null; G.sel = ids.length ? { k: 'raid', ids } : null; if (G.sel) aimAuto(); else G.tgt = null; return render(); }
     if (o.i === G.me) { G.sel = G.sel?.id === id ? null : { k: 'folk', id }; G.tgt = null; return render(); }
     if (G.sel?.k === 'card' && a.ids.size) return toast('This card can’t be used on that one.'); return look(id); }
   if (w) { const i = +w.dataset.home; if (a.homes.has(i)) { G.tgt = G.tgt && !G.tgt.id && G.tgt.i === i ? null : { i }; return render(); } return who(i); }
@@ -152,7 +152,7 @@ function tap(e) {
 }
 const look = id => { const { i, f } = find(id); return showCard(f.c, { moon: f.c.moon, night: f.z, note: `${Cap(own(i))} Folk, ${f.z ? 'asleep' : 'awake'}, Glow ${E.glow(G.s, i, f)}` }); };
 const who = i => { const q = G.s.p[i]; return showCard(q.dr, { note: `${Cap(own(i))} Dreamer. ${q.L} lanterns, ${q.hand.length} cards in hand, ${hrs(q.time.length)} a turn, ${q.dn} cards left in the deck` }); };
-const about = () => sheet(`<h2>${G.s.night ? 'It’s night' : 'It’s day'}</h2><p>Every Folk has two sides. By day the <b>sun</b> side is up. When night falls, everyone turns over to their <b>moon</b> side.</p><p>It changes once everybody has had a turn. Some cards change it sooner, or turn one Folk over by itself.</p>${G.s.p.some(q => q.al.length) ? `<h3>Alarms</h3><ul class="log">${G.s.p.flatMap((q, i) => q.al.map(c => `<li><b>${c.name}</b> (${own(i)}). ${ruleHTML(c)}</li>`)).join('')}</ul>` : ''}<button class="go" data-v="x">OK</button>`, { cls: 'mid' });
+const about = () => sheet(`<h2>${G.s.night ? 'It’s night' : 'It’s day'}</h2><p>Every Folk has two sides. By day the <b>sun</b> side is up. When night falls, everyone turns over to their <b>moon</b> side.</p><p>It changes once everybody has had a turn. Some cards change it sooner, or turn one Folk over by itself.</p>${G.s.hold !== null ? `<p><b>Endless Afternoon:</b> it stays day until ${own(G.s.hold)} next turn.</p>` : ''}${G.s.p.some(q => q.al.length) ? `<h3>Alarms</h3><ul class="log">${G.s.p.flatMap((q, i) => q.al.map(c => `<li><b>${c.name}</b> (${own(i)}). ${ruleHTML(c)}</li>`)).join('')}</ul>` : ''}<button class="go" data-v="x">OK</button>`, { cls: 'mid' });
 
 // ---------- telling the story ----------
 const dull = c => c.type === 'time' && !Object.keys(c.a).length; // a plain hour, not worth stopping for
@@ -178,6 +178,8 @@ function story(ev) {
     else if (x.k === 'hour') { if (!cur?.turn) say(`${Cap(V(i, 'get'))} ${many(x.n, 'hour')} to spend.`); }
     else if (x.k === 'boost') say(`${Cap(own(i))} ${nm} gets +${x.n} Glow this turn.`); else if (x.k === 'boostAll') say(`All ${own(i)} Folk get +${x.n} Glow this turn.`);
     else if (x.k === 'moth') say(x.n === 1 ? 'A Little Moth arrives.' : `${x.n} Little Moths arrive.`); else if (x.k === 'rescue') say(`${Cap(V(i, 'take'))} back ${nm}.`);
+    else if (x.k === 'hold') say(`<b>It stays day until ${own(i)} next turn.</b>`); else if (x.k === 'saved') say(`<b>${Cap(own(i))} ${nm} saves the last flame!</b>`);
+    else if (x.k === 'rewind') say(`${x.n ? `${Cap(own(i))} Folk go back to ${i === G.me ? 'your' : 'their'} hand.` : ''}${x.moths ? ` ${Cap(own(i))} Little Moths are gone.` : ''}`.trim());
     else if (x.k === 'again') say(`<b>${Cap(V(i, 'get'))} another turn after this one!</b>`); else if (x.k === 'tire') say(`${Cap(own(i))} ${nm} is tired until after their next turn.`); else if (x.k === 'bounce') say(`${nm} goes back to ${own(i)} hand.`);
   }
   return outp.filter(e => e.h || e.lines.length);

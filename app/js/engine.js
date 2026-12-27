@@ -12,8 +12,8 @@ export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79
 /** decks: [{ dreamer, cards }] of card objects, one per player. The free Quiet Hours are added here. first: who starts. */
 export function newGame(decks, r, { first = 0, ev = null, ...cfg } = {}) {
   const c = { ...DEFAULT, life: LIFE[decks.length], ...cfg };
-  const s = { c, cur: first, turn: first, starter: first, round: 1, night: false, raid: null, again: false, over: false, winner: -1, turns: 0, nid: 1, seed: (r() * 2 ** 31) | 0, ev,
-    p: decks.map(d => ({ L: c.life, out: false, dr: d.dreamer, deck: shuffle([...d.cards, ...Array(HOURS).fill(HOUR)], r), dn: d.cards.length + HOURS, hand: [], disc: [], time: [], team: [], keep: [], al: [], h: 0, set: false, raided: false, pw: true, x: 0, hit: 0 })) };
+  const s = { c, cur: first, turn: first, starter: first, round: 1, night: false, hold: null, raid: null, again: false, over: false, winner: -1, turns: 0, nid: 1, seed: (r() * 2 ** 31) | 0, ev,
+    p: decks.map(d => ({ L: c.life, out: false, dr: d.dreamer, deck: shuffle([...d.cards, ...Array(HOURS).fill(HOUR)], r), dn: d.cards.length + HOURS, hand: [], disc: [], time: [], team: [], keep: [], al: [], h: 0, set: false, raided: 0, pw: true, x: 0, hit: 0 })) };
   s.p.forEach((q, i) => { const z = (i - first + s.p.length) % s.p.length; q.x = c.extra[z]; for (let k = 0; k < c.ahead[z]; k++) { const at = q.deck.indexOf(HOUR); q.time.push(HOUR); q.deck[at] = q.deck[--q.dn]; } draw(s, i, c.hand + Math.min(z, 1) * c.late); // too many or too few hours to start with: swap cards until the hand is playable
     for (let k = 0; k < 9; k++) { const n = q.hand.filter(x => x.type === 'time').length, want = n < 2 ? true : n > 4 ? false : null; if (want === null) break; const at = q.hand.findIndex(x => (x.type === 'time') !== want), dk = q.deck.findIndex((x, z) => z < q.dn && (x.type === 'time') === want); if (dk < 0) break; [q.hand[at], q.deck[dk]] = [q.deck[dk], q.hand[at]]; } });
   begin(s, first, true); return s;
@@ -21,7 +21,7 @@ export function newGame(decks, r, { first = 0, ev = null, ...cfg } = {}) {
 // A deck array never changes once shuffled (dn = cards left), so clones can share it.
 const cf = f => ({ c: f.c, z: f.z, r: f.r, n: f.n, b: f.b, s: f.s, id: f.id });
 const cp = q => ({ L: q.L, out: q.out, dr: q.dr, deck: q.deck, dn: q.dn, hand: q.hand.slice(), disc: q.disc.slice(), time: q.time.slice(), team: q.team.map(cf), keep: q.keep.slice(), al: q.al.slice(), h: q.h, set: q.set, raided: q.raided, pw: q.pw, x: q.x, hit: q.hit });
-export const clone = s => ({ c: s.c, cur: s.cur, turn: s.turn, starter: s.starter, round: s.round, night: s.night, raid: s.raid && { ...s.raid, b: { ...s.raid.b } }, again: s.again, over: s.over, winner: s.winner, turns: s.turns, nid: s.nid, seed: s.seed, ev: null, p: s.p.map(cp) });
+export const clone = s => ({ c: s.c, cur: s.cur, turn: s.turn, starter: s.starter, round: s.round, night: s.night, hold: s.hold ?? null, raid: s.raid && { ...s.raid, b: { ...s.raid.b } }, again: s.again, over: s.over, winner: s.winner, turns: s.turns, nid: s.nid, seed: s.seed, ev: null, p: s.p.map(cp) });
 
 const log = (s, e) => { if (s.ev) s.ev.push(e); };
 function draw(s, i, n) {
@@ -40,6 +40,7 @@ const keeps = (q, k) => { let v = 0; for (const c of q.keep) if (c.a[k]) v += c.
 export function glow(s, i, f) {
   const q = s.p[i], x = side(f); let g = (f.z ? f.c.d : f.c.w) + f.b;
   for (const o of q.team) if (o !== f) g += side(o).aura || 0;
+  if (f.c.token) for (const o of q.team) g += side(o).mothBright || 0;
   if (x.crowd) g += x.crowd * (q.team.length - 1);
   for (const k of q.keep) { if (k.a.bright) g += k.a.bright; if (k.a.nightBright && f.z) g += k.a.nightBright; if (k.a.smallBright && f.c.h <= 2) g += k.a.smallBright; }
   return g;
@@ -48,20 +49,26 @@ export const isGuard = f => has(f, 'guard');
 export const canRaid = (s, i, f) => f.r && (!f.n || has(f, 'quick') || keeps(s.p[i], 'swift') > 0);
 export const alive = s => s.p.map((_, i) => i).filter(i => !s.p[i].out);
 export const hours = q => q.time.length;
+/** Has this player had all their raids this turn? */
+export const raidsLeft = q => Math.max(0, (q.team.some(f => has(f, 'twice')) ? 2 : 1) - q.raided);
 
 // ---------- things that happen ----------
 function light(s, i, n) { const q = s.p[i]; if (q.out || !q.dn && n) return; /* with no cards left you can't light any more, so every game ends */ q.L += n; log(s, { k: 'light', i, n }); for (const k of q.keep) if (k.a.onLight) free(s, i, k.a.onLight, k); }
 function lose(s, j, n, by) { const q = s.p[j]; if (q.out || n <= 0) return; n = Math.min(n, q.L); q.L -= n; log(s, { k: 'lose', i: j, n, by });
+  if (!q.L && q.dn) { const f = q.team.find(f => has(f, 'save')); if (f) { const n = side(f).save; log(s, { k: 'saved', i: j, c: f.c }); beat(s, j, f); light(s, j, n); } }
   if (!q.L) { q.out = s.turns + 1; q.team = q.team.filter(f => !f.c.token); q.disc.push(...q.team.map(f => f.c), ...q.keep, ...q.al); q.team = []; q.keep = []; q.al = []; log(s, { k: 'out', i: j }); const a = alive(s); if (a.length < 2) { s.over = true; s.winner = a.length ? a[0] : -1; } } }
-const fresh = (s, c) => ({ c, z: s.night, r: true, n: true, b: 0, s: 0, id: s.nid++ });
-function arrive(s, i, c) { const q = s.p[i]; if (q.team.length < s.c.team) { q.team.push(fresh(s, c)); return true; } return false; }
-function beat(s, i, f) { const q = s.p[i], k = q.team.indexOf(f); if (k < 0) return; q.team.splice(k, 1); if (!f.c.token) q.disc.push(f.c); log(s, { k: 'gone', i, id: f.id, c: f.c }); if (side(f).gone) free(s, i, side(f).gone, f.c); }
-function turnOver(s, i, f) { const e = f.z ? f.c.z.wake : f.c.a.sleep; f.z = !f.z; log(s, { k: 'flip', i, id: f.id, c: f.c, z: f.z }); if (e) free(s, i, e, f.c); for (const k of s.p[i].keep) if (k.a.onFlip) free(s, i, k.a.onFlip, k); }
+const asleep = (s, i) => s.night || keeps(s.p[i], 'dreamy') > 0; // how this player's new Folk arrive
+const fresh = (s, i, c) => ({ c, z: asleep(s, i), r: true, n: true, b: 0, s: 0, id: s.nid++ });
+function arrive(s, i, c) { const q = s.p[i]; if (q.team.length < s.c.team) { q.team.push(fresh(s, i, c)); return true; } return false; }
+function beat(s, i, f) { const q = s.p[i], k = q.team.indexOf(f); if (k < 0) return; q.team.splice(k, 1); if (!f.c.token) q.disc.push(f.c); log(s, { k: 'gone', i, id: f.id, c: f.c }); if (side(f).gone) free(s, i, side(f).gone, f.c); if (!f.c.token) for (const k of q.keep) if (k.a.onGone) free(s, i, k.a.onGone, k); }
+/** Turns one Folk over. Returns what happens because of it, so that at Nightfall everybody can turn over first. */
+function turnOver(s, i, f) { const e = f.z ? f.c.z.wake : f.c.a.sleep; f.z = !f.z; log(s, { k: 'flip', i, id: f.id, c: f.c, z: f.z }); return () => { if (e) free(s, i, e, f.c); for (const k of s.p[i].keep) if (k.a.onFlip) free(s, i, k.a.onFlip, k); }; }
 const order = s => { const n = s.p.length; return [...Array(n)].map((_, k) => (s.turn + k) % n).filter(i => !s.p[i].out); };
 /** Day becomes night or night becomes day: everyone's Folk turn to match, then Nightfall and Alarms. */
 function sky(s, night) {
-  if (s.night === night) return; s.night = night; log(s, { k: 'sky', night });
-  for (const i of order(s)) for (const f of s.p[i].team.slice()) if (f.z !== night && s.p[i].team.includes(f)) turnOver(s, i, f);
+  if (s.night === night || s.hold !== null) return; s.night = night; log(s, { k: 'sky', night }); const then = [];
+  for (const i of order(s)) if (night || !keeps(s.p[i], 'dreamy')) for (const f of s.p[i].team) if (f.z !== night) then.push(turnOver(s, i, f));
+  for (const go of then) go();
   for (const i of order(s)) { const q = s.p[i]; if (night) for (const k of q.keep) if (k.a.nightfall) free(s, i, k.a.nightfall, k);
     const due = q.al.filter(c => (c.at === 'night') === night); q.al = q.al.filter(c => !due.includes(c)); for (const c of due) { q.disc.push(c); log(s, { k: 'ring', i, c }); free(s, i, c.a, c); } }
 }
@@ -75,13 +82,16 @@ function free(s, i, e) {
   if (e.moth) { let n = 0; for (let k = 0; k < e.moth; k++) if (arrive(s, i, MOTH)) n++; if (n) log(s, { k: 'moth', i, n }); }
   if (e.rescue) { for (let k = q.disc.length - 1; k >= 0; k--) if (q.disc[k].folk) { const c = q.disc.splice(k, 1)[0]; q.hand.push(c); log(s, { k: 'rescue', i, c }); break; } }
   if (e.hushSmall) { const hit = []; s.p.forEach((p, j) => p.team.forEach(f => glow(s, j, f) <= e.hushSmall && hit.push([j, f]))); hit.forEach(([j, f]) => beat(s, j, f)); }
+  if (e.weakest) for (const j of order(s)) if (j !== i && s.p[j].team.length) { const T = s.p[j].team, g = T.map(f => glow(s, j, f)), m = Math.min(...g); beat(s, j, T[g.lastIndexOf(m)]); } // a tie: the one that arrived last
+  if (e.rewind) for (const j of order(s)) { const p = s.p[j], T = p.team; if (!T.length) continue; p.team = []; let k = 0, over = 0; for (const f of T) if (!f.c.token) { if (p.hand.length < s.c.handMax) { p.hand.push(f.c); k++; } else { p.disc.push(f.c); over++; } } log(s, { k: 'rewind', i: j, n: k, moths: T.some(f => f.c.token) }); if (over) log(s, { k: 'full', i: j, n: over }); }
+  if (e.longDay) { sky(s, false); if (!s.over && !q.out) { s.hold = i; log(s, { k: 'hold', i }); } }
   if (e.again) { s.again = true; log(s, { k: 'again', i }); }
 }
 
 // ---------- choices ----------
 const CHOICE = ['beat', 'flip', 'bounce', 'tire', 'boost', 'drain'];
 export const effectOf = c => c.type === 'folk' ? c.a.arrive || c.z.arrive : c.type === 'moment' || c.type === 'dreamer' || c.type === 'time' ? c.a : null;
-const live = (s, c) => c.type === 'folk' ? (s.night ? c.z : c.a).arrive : effectOf(c); // what will really happen if it's played now
+const live = (s, c) => c.type === 'folk' ? (asleep(s, s.cur) ? c.z : c.a).arrive : effectOf(c); // what will really happen if it's played now
 /** What a card lets the deciding player choose: null, or { k, list: [{ i: player, id: Folk or undefined }] }. */
 export function targets(s, card) {
   const e = live(s, card), i = s.cur; if (!e) return null; const k = CHOICE.find(k => e[k]); if (!k) return null; const out = [];
@@ -93,15 +103,15 @@ export function targets(s, card) {
 const must = c => c.type === 'moment' || c.type === 'dreamer'; // can't be used without somebody to choose
 export function canPlay(s, c) {
   const q = s.p[s.cur], t = targets(s, c); if (s.raid && !(s.raid.step === 'fight' && c.now)) return false; if (c.type === 'time') return !q.set; if (c.h > q.h) return false;
-  return c.type === 'folk' ? q.team.length < s.c.team : c.type === 'keepsake' ? q.keep.length < s.c.keep : !(must(c) && t && !t.list.length) && !(s.raid && (c.a.day && !s.night || c.a.night && s.night));
+  return c.type === 'folk' ? q.team.length < s.c.team : c.type === 'keepsake' ? q.keep.length < s.c.keep : !(must(c) && t && !t.list.length) && !(c.type === 'moment' && c.a.night && s.hold !== null) && !(s.raid && (c.a.day && !s.night || c.a.night && s.night));
 }
 /** Any card can go face down as an hour, but only one card a turn can become an hour. */
 export const canSet = s => !s.raid && !s.p[s.cur].set;
-export const powerOk = s => { const q = s.p[s.cur], t = targets(s, q.dr); return !s.raid && q.pw && q.h >= q.dr.h && !(t && !t.list.length) && !(q.dr.a.night && s.night); };
+export const powerOk = s => { const q = s.p[s.cur], t = targets(s, q.dr); return !s.raid && q.pw && q.h >= q.dr.h && !(t && !t.list.length) && !(q.dr.a.night && (s.night || s.hold !== null)); };
 
 // ---------- raids ----------
 export const raiders = (s, i = s.cur) => s.p[i].team.filter(f => canRaid(s, i, f));
-export const open = (s, j) => !s.raid && j !== s.cur && !s.p[j].out && !s.p[s.cur].raided;
+export const open = (s, j) => !s.raid && j !== s.cur && !s.p[j].out && raidsLeft(s.p[s.cur]) > 0;
 /** Folk that could block a raid on player j: anyone who isn't tired, and every Guard. */
 export const blockers = (s, j = s.raid.j) => s.p[j].team.filter(f => f.r || isGuard(f));
 export const canBlock = (f, r) => !has(r, 'flutter') || has(f, 'flutter') || isGuard(f);
@@ -125,9 +135,9 @@ export function lanes(s) {
 function settle(s) { // everybody fights at once
   const { i, j } = s.raid, L = lanes(s), q = s.p[i], o = s.p[j];
   o.hit++; log(s, { k: 'battle', i, j, n: Math.min(o.L, L.reduce((t, x) => t + x.dmg, 0)), lanes: L.map(x => ({ a: { c: x.f.c, z: x.f.z, g: x.g, id: x.f.id }, b: x.B.map((f, k) => ({ c: f.c, z: f.z, g: x.v[k], id: f.id, down: x.beaten.includes(k) })), down: x.down, dmg: x.dmg, held: !x.B.length && !x.dmg })) });
-  s.raid = null; s.cur = s.turn;
+  s.raid = null; s.cur = s.turn; const savers = () => o.team.filter(f => has(f, 'save')).length; let saved = false; // all the damage lands at once, so being saved ends it
   for (const x of L) for (const k of x.beaten) beat(s, j, x.B[k]); for (const x of L) if (x.down) beat(s, i, x.f);
-  for (const x of L) if (x.dmg && !s.over) { const was = o.L; lose(s, j, x.dmg, i); if (has(x.f, 'thief')) light(s, i, was - o.L); if (side(x.f).through) free(s, i, side(x.f).through); }
+  for (const x of L) if (x.dmg && !s.over) { const n = saved ? 0 : Math.min(o.L, x.dmg), k = savers(); lose(s, j, n, i); saved ||= savers() < k; if (has(x.f, 'thief') && n) light(s, i, n); if (side(x.f).through) free(s, i, side(x.f).through); }
   if (q.out && !s.over) pass(s);
 }
 /** Could this player play a Surprise in the raid that's under way? */
@@ -138,8 +148,8 @@ function react(s) { // Surprises: raider first, then defender, back and forth un
 
 // ---------- turns ----------
 function begin(s, i, opening) {
-  s.turn = s.cur = i; const q = s.p[i]; log(s, { k: 'turn', i });
-  q.h = q.time.length + q.x; q.x = 0; q.set = q.raided = false; q.hit = 0; q.pw = true;
+  s.turn = s.cur = i; const q = s.p[i]; if (s.hold !== null && (s.hold === i || s.p[s.hold].out)) s.hold = null; log(s, { k: 'turn', i });
+  q.h = q.time.length + q.x; q.x = 0; q.set = false; q.raided = 0; q.hit = 0; q.pw = true;
   for (const f of q.team) { f.n = false; if (f.s) f.s = 0; else f.r = true; }
   draw(s, i, opening ? s.c.open : s.c.draw); if (s.over || q.out) return;
   for (const f of q.team.slice()) if (side(f).turn) free(s, i, side(f).turn); for (const k of q.keep) if (k.a.turn) free(s, i, k.a.turn, k);
@@ -159,7 +169,7 @@ export function actions(s) {
   q.hand.forEach((c, k) => { if (seen.has(c.id)) return; seen.add(c.id); if (canPlay(s, c)) { const t = targets(s, c); if (t?.list.length) for (const tg of t.list) out.push({ k: 'play', i: k, tg }); else out.push({ k: 'play', i: k, tg: null }); } if (canSet(s) && c.type !== 'time') out.push({ k: 'set', i: k }); });
   if (s.raid) return [{ k: 'pass' }, ...out];
   if (powerOk(s)) { const t = targets(s, q.dr); if (t) for (const tg of t.list) out.push({ k: 'power', tg }); else out.push({ k: 'power' }); }
-  if (!q.raided) { const go = raiders(s).map(f => [glow(s, i, f) + (has(f, 'flutter') ? 2 : 0), f.id]).filter(x => x[0] > 0).sort((x, y) => y[0] - x[0]).map(x => x[1]), fl = raiders(s).filter(f => has(f, 'flutter')).map(f => f.id);
+  if (raidsLeft(q)) { const go = raiders(s).map(f => [glow(s, i, f) + (has(f, 'flutter') ? 2 : 0), f.id]).filter(x => x[0] > 0).sort((x, y) => y[0] - x[0]).map(x => x[1]), fl = raiders(s).filter(f => has(f, 'flutter')).map(f => f.id);
     s.p.forEach((_, j) => { if (!open(s, j)) return; go.forEach((_, k) => out.push({ k: 'raid', j, ids: go.slice(0, k + 1) })); if (fl.length && fl.length < go.length) out.push({ k: 'raid', j, ids: fl }); }); }
   out.push({ k: 'end' }); return out;
 }
@@ -169,7 +179,7 @@ export function apply(s, a) {
   const resolve = (e, x) => { if (!e) return; const k = CHOICE.find(k => e[k]);
     if (k && x) { const o = s.p[x.i], f = o.team.find(f => f.id === x.id);
       if (k === 'drain') { const n = Math.min(e.drain, o.L); lose(s, x.i, n, i); light(s, i, n); } else if (f) {
-        if (k === 'beat') beat(s, x.i, f); else if (k === 'flip') turnOver(s, x.i, f); else if (k === 'tire') { f.r = false; f.s = 1; log(s, { k: 'tire', i: x.i, id: f.id, c: f.c }); } else if (k === 'boost') { f.b += e.boost; log(s, { k: 'boost', i: x.i, id: f.id, c: f.c, n: e.boost }); }
+        if (k === 'beat') beat(s, x.i, f); else if (k === 'flip') turnOver(s, x.i, f)(); else if (k === 'tire') { f.r = false; f.s = 1; log(s, { k: 'tire', i: x.i, id: f.id, c: f.c }); } else if (k === 'boost') { f.b += e.boost; log(s, { k: 'boost', i: x.i, id: f.id, c: f.c, n: e.boost }); }
         else { o.team.splice(o.team.indexOf(f), 1); if (!f.c.token) o.hand.push(f.c); log(s, { k: 'bounce', i: x.i, id: f.id, c: f.c }); } } }
     free(s, i, e); };
   if (a.k === 'play') {
@@ -180,7 +190,7 @@ export function apply(s, a) {
     if (!s.over && !s.raid && s.p[s.turn].out) pass(s);
   } else if (a.k === 'set') { const c = q.hand.splice(a.i, 1)[0]; q.time.push(c); q.set = true; q.h++; log(s, { k: 'set', i }); }
   else if (a.k === 'power') { q.pw = false; q.h -= q.dr.h; log(s, { k: 'power', i, c: q.dr, tg: a.tg?.id, to: a.tg?.i }); resolve(q.dr.a, a.tg); if (!s.over && q.out) pass(s); } // nightfall can set off a rival's Alarm
-  else if (a.k === 'raid') { const F = a.ids.map(id => q.team.find(f => f.id === id)); q.raided = true; s.raid = { i, j: a.j, ids: a.ids.slice(), b: {}, step: 'block', who: i, quiet: 0 }; log(s, { k: 'raid', i, j: a.j });
+  else if (a.k === 'raid') { const F = a.ids.map(id => q.team.find(f => f.id === id)); q.raided++; s.raid = { i, j: a.j, ids: a.ids.slice(), b: {}, step: 'block', who: i, quiet: 0 }; log(s, { k: 'raid', i, j: a.j });
     for (const f of F) if (!has(f, 'restless')) f.r = false;
     s.cur = a.j; if (!blockers(s).some(f => F.some(r => canBlock(f, r)))) return apply(s, { k: 'block', b: {} }); }
   else if (a.k === 'block') { const R = s.raid; R.b = { ...a.b }; R.was = Object.values(R.b); R.step = 'fight'; if (R.was.length) log(s, { k: 'blocks', i: R.j }); react(s); }
@@ -189,11 +199,11 @@ export function apply(s, a) {
 }
 
 // ---------- judging Folk, for the computer players ----------
-const GOOD = { guard: .3, flutter: .7, quick: .1, heavy: .5, restless: .5, thief: .7, crowd: 1.2, aura: 1.6 }, per = e => (e.light || 0) * .45 + (e.draw || 0) * 1.6 + (e.hour || 0) * .9 + (e.moth || 0) * 1.4 + (e.dim || 0) * .6;
+const GOOD = { guard: .3, flutter: .7, quick: .1, heavy: .5, restless: .5, thief: .7, crowd: 1.2, aura: 1.6, twice: 1.2 }, per = e => (e.light || 0) * .45 + (e.draw || 0) * 1.6 + (e.hour || 0) * .9 + (e.moth || 0) * 1.4 + (e.dim || 0) * .6;
 export const effectWorth = per;
 /** Roughly what a Folk is worth on the table, in cards. Both sides count, the one that's up a little more. */
 export function worth(s, i, f) {
-  const c = f.c, one = (x, g) => { let v = g * .42; for (const k in GOOD) if (x[k]) v += GOOD[k]; if (x.turn) v += per(x.turn) * 1.6; if (x.through) v += per(x.through) * .8; if (x.gone) v -= per(x.gone) * .5; if (x.sleep || x.wake) v += .5; return v; };
+  const c = f.c, one = (x, g) => { let v = g * .42; for (const k in GOOD) if (x[k]) v += GOOD[k]; if (x.turn) v += per(x.turn) * 1.6; if (x.through) v += per(x.through) * .8; if (x.gone) v -= per(x.gone) * .5; if (x.sleep || x.wake) v += .5; if (x.sleep?.weakest) v += f.z ? .5 : 2; if (x.save) v += 2; if (x.mothBright) v += 1.2; return v; };
   return .3 + .6 * one(side(f), glow(s, i, f) - f.b) + .4 * one(f.z ? c.a : c.z, f.z ? c.w : c.d);
 }
 export const lifeWorth = L => L <= 0 ? -12 : 5.5 * Math.sqrt(L);

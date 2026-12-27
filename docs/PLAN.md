@@ -1,6 +1,6 @@
 # LULL (working title): game plan
 
-**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 76 cards
+**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 84 cards
 and 8 Dreamers, for 2 to 4 players. Decided so far: it should feel like a full trading card game, with big turns,
 growing power, blockers and surprises; sets can have different art and themes; packs in the app cost in-game
 coins only, never money; the phone version comes first, and every card must stay playable on paper.
@@ -89,7 +89,7 @@ two rows in the box: the sun row counts by day and the moon row at night.
 | **Clockmenders** | More hours, bigger turns, extra turns |
 | **Mothkin** | Swarm with lots of small Folk |
 
-Borders show rarity: dark for common, silver for uncommon, gold for rare, shimmering for Moonlit.
+Borders show rarity: dark for common, silver for uncommon, gold for rare, ruby with a star for Tall Tales, shimmering for Moonlit.
 
 ## 4. What the simulator says
 
@@ -126,13 +126,33 @@ With four players it's the other way round. The starter decks don't have this pr
 
 ## 5. Sets, packs and collecting
 
-- **Two packs make a deck.** Packs hold 12 cards: 7 common, 3 uncommon, 1 rare, 1 Moonlit. Each has at
+- **Two packs make a deck.** Packs hold 12 cards: 7 common, 3 uncommon, 1 rare (a Tall Tale instead, one time in eight), 1 Moonlit. Each has at
   least four cheap cards and seven Folk, so friends can open two packs each and play.
 - **Rarity means stranger, not stronger**, and Moonlit art is cosmetic.
+- **Tall Tales** are the top rarity: two for each family, and one copy of each at most in a deck. Each bends one rule.
+  Everyone chooses one to keep for free. The others are in packs, or cost 500 coins.
 - **Dreamers** aren't in packs. You get your family's two at the start; others cost 250 coins.
 - **Room to grow:** each set can add an ability word, a family, a card type or Dreamers. One new idea per
   set. Art is separate from rules, so a set can have its own theme.
 - **Coins** come only from playing, and can never be bought. Spare copies turn into coins.
+
+### The first eight Tall Tales
+
+| Card | Family | Cost | What it bends |
+|---|---|---|---|
+| **Last Lamplighter** | Lamplighters | 6 | Being knocked out: you lose it instead, and light 3 |
+| **Endless Afternoon** | Lamplighters | 4 | The sky: it stays day until your next turn |
+| **Thing Under the Bed** | Sleepwalkers | 6 | When it falls asleep, every rival's weakest Folk is beaten |
+| **Second Moon** | Sleepwalkers | 4 | Your Folk don't wake up when day breaks |
+| **Two O'Clock Knight** | Clockmenders | 5 | You can raid twice a turn |
+| **Yesterday Again** | Clockmenders | 4 | Everybody's Folk go back to their hands |
+| **Moon Eater** | Mothkin | 6 | At night, your Little Moths have +2 Glow |
+| **Bottomless Wardrobe** | Mothkin | 3 | Each of your Folk that's beaten leaves a Little Moth |
+
+They were measured by putting each one in the opening hand of a starter deck, in place of another card, and doing the
+same with the family's normal rares. With two players the rares won 38% to 51% of games and the Tall Tales 40% to 47%.
+With four, the rares won 16% to 28% and the Tall Tales 14% to 31%. The first Last Lamplighter won 42% with four players,
+so it now costs more, has less Glow, lights fewer lanterns and isn't a Guard.
 
 ## 6. Keeping it original
 

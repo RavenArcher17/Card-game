@@ -65,7 +65,9 @@ export function sheet(html, { cls = '', dismiss = true } = {}) {
 }
 let tm; export function toast(t) { let o = $('#toast'); o.textContent = t; o.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => o.classList.remove('on'), 2400); }
 /** What the special words on a card mean, in full. */
-const words = c => { const r = rules(c), w = new Set([...r.top, ...r.dream].map(x => x[0]).filter(k => WORDS[k])), t = JSON.stringify([c.a, c.z]); if (c.a?.swift) w.add('Quick'); const o = [...w].map(k => [k, WORDS[k]]); if (/moth/i.test(t) && !c.token) o.push(['Little Moth', 'A tiny Folk with 1 Glow and Flutter.']); return o.map(([k, t]) => `<p class="word">${icon[k.toLowerCase()] || ''}<span><b>${k}.</b> ${t}</span></p>`).join(''); };
+const words = c => { const r = rules(c), w = new Set([...r.top, ...r.dream].map(x => x[0]).filter(k => WORDS[k])), t = JSON.stringify([c.a, c.z]); if (c.a?.swift) w.add('Quick'); const o = [...w].map(k => [k, WORDS[k]]); if (/moth/i.test(t) && !c.token) o.push(['Little Moth', 'A tiny Folk with 1 Glow and Flutter.']);
+  if (/weakest/.test(t)) o.push(['Weakest', 'Least Glow. If it’s a tie, the one that arrived last.']); if (/rewind/.test(t)) o.push(['Back to hand', 'No room past nine cards: the rest go to the discards.']); if (/twice/.test(t)) o.push(['Raiding twice', 'Raiders still get tired, so split your team in two.']); if (c.r === 't') o.push(['Tall Tale', 'Only one copy in a deck.']);
+  return o.map(([k, t]) => `<p class="word">${icon[k.toLowerCase()] || ''}<span><b>${k}.</b> ${t}</span></p>`).join(''); };
 /** Full view of one card, with an optional extra line of buttons. */
 export function showCard(c, o = {}) {
   let night = !!o.night; const face = () => card(c, { size: 'big', moon: o.moon, night });

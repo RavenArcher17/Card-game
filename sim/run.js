@@ -11,7 +11,7 @@ import { CARD, CARDS, DREAMERS, STARTERS, openPack } from '../app/js/cards.js';
 const n = +(process.env.N || 2), MODE = process.env.MODE || 'starters', ai = process.env.AI || 'greedy', P = { ...AI, easy: AI.LEVELS.easy.make, normal: AI.LEVELS.normal.make }, fams = Object.keys(STARTERS), pc = x => (100 * x).toFixed(0) + '%';
 const deck = (f, r) => { const pick = a => a[(r() * a.length) | 0];
   if (MODE === 'pack') return { dreamer: pick(DREAMERS), cards: [...openPack(r), ...openPack(r)].map(x => CARD[x.id]) };
-  if (MODE === 'mix') { const a = CARDS.filter(c => c.fam === f), b = CARDS.filter(c => c.fam === 'any'); return { dreamer: pick(DREAMERS.filter(d => d.fam === f)), cards: [...E.shuffle([...a, ...a], r).slice(0, 18), ...E.shuffle([...b, ...b], r).slice(0, 6)] }; }
+  if (MODE === 'mix') { const a = CARDS.filter(c => c.fam === f), b = CARDS.filter(c => c.fam === 'any'); return { dreamer: pick(DREAMERS.filter(d => d.fam === f)), cards: [...E.shuffle([...a, ...a.filter(c => c.r !== 't')], r).slice(0, 18), ...E.shuffle([...b, ...b], r).slice(0, 6)] }; }
   return { dreamer: CARD[STARTERS[f].dreamer], cards: STARTERS[f].cards.map(x => CARD[x]) }; };
 // Every way of seating different families round the table, used equally often, so neither a seat nor a neighbour favours anyone.
 const SEATS = (function all(a) { return a.length === n ? [a] : [0, 1, 2, 3].filter(x => !a.includes(x)).flatMap(x => all([...a, x])); })([]);

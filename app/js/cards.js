@@ -11,7 +11,7 @@ export const FAMILIES = {
   moth: { name: 'Mothkin', blurb: 'One moth is nothing. There is never one moth.', how: 'Swarm' },
   any: { name: 'Neutral', blurb: 'Friends of everybody.', how: 'Fits any deck' },
 };
-export const RARITY = { c: { name: 'Common', cost: 40, back: 8 }, u: { name: 'Uncommon', cost: 90, back: 18 }, r: { name: 'Rare', cost: 200, back: 40 }, d: { name: 'Dreamer', cost: 250, back: 0 }, b: { name: 'Free in every deck', cost: 0, back: 0 } };
+export const RARITY = { c: { name: 'Common', cost: 40, back: 8 }, u: { name: 'Uncommon', cost: 90, back: 18 }, r: { name: 'Rare', cost: 200, back: 40 }, t: { name: 'Tall Tale', cost: 500, back: 120 }, d: { name: 'Dreamer', cost: 250, back: 0 }, b: { name: 'Free in every deck', cost: 0, back: 0 } };
 export const SETS = { first: { name: 'First Sleep', theme: 'town' } };
 export const TYPES = { folk: 'Folk', moment: 'Moment', keepsake: 'Keepsake', alarm: 'Alarm', time: 'Time', dreamer: 'Dreamer' };
 
@@ -39,6 +39,8 @@ const byFamily = {
     F('r', 'Toast Owl', 5, 5, 3, { flutter: 1, arrive: { rescue: 1 } }, 0, 'owl #b5794a #ffe0a8', 'Breakfast is a state of mind.'),
     F('u', 'Bonfire Aunt', 5, 6, 4, { arrive: { beat: 4 } }, 0, 'person #c98560 #e4572e flame', 'Her stories knock children out cold.'),
     F('r', 'Lighthouse Keeper', 6, 7, 4, { turn: { light: 1 } }, { guard: 1 }, 'lighthouse #fdf6ec #d8423a', 'The nearest sea is forty miles away.'),
+    F('t', 'Last Lamplighter', 6, 4, 3, { save: 3 }, { save: 3 }, 'person #f2c6a0 #c8553d top', 'One wick left. Plenty.'),
+    M('t', 'Endless Afternoon', 4, { light: 4, longDay: 1 }, 'sunrise #ffe28a #e8744a', 'It’s still four o’clock. Somehow.'),
     S('c', 'Rise and Shine', 2, { day: 1, boostAll: 1 }, 'sunrise #ffd25a #f28c5b', 'Five more minutes? No.'),
     M('u', 'Lantern Festival', 4, { light: 4, draw: 1 }, 'lanterns #ffd95a #e4572e', 'Bring a match. Bring a friend.'),
     K('u', 'Storm Lantern', 3, { onLight: { dim: 1 } }, 'lantern #ffd95a #35606b', 'Weatherproof. Mostly.'),
@@ -58,6 +60,8 @@ const byFamily = {
     F('c', 'Quilt Giant', 5, 4, 8, 0, { guard: 1 }, 'giant #8fb2d9 #e79bb0', 'Tuck in one side, the other pops out.'),
     F('r', 'Moonlit Barber', 4, 3, 3, 0, { aura: 2 }, 'person #7a4a35 #e9edf7 beard', 'You wake with excellent hair and questions.'),
     F('r', 'Whale in the Attic', 7, 4, 12, { guard: 1 }, { heavy: 1 }, 'whale #5d8fc7 #dcecf7', 'We stopped asking how it got up there.'),
+    F('t', 'Thing Under the Bed', 6, 2, 8, { sleep: { weakest: 1 } }, { heavy: 1 }, 'ghost #5b4a8a #aebfee', 'It’s frightened of mornings.'),
+    K('t', 'Second Moon', 4, { dreamy: 1 }, 'moon #e3dcff #8fa9e6', 'Don’t point. It’s shy.'),
     S('c', 'Lullaby', 1, { flip: 1, draw: 1 }, 'note #cdd9ff #6f7fcb', 'Second verse, same as the zzz.'),
     M('c', 'Counting Sheep', 3, { beat: 4 }, 'sheep #ffffff #5b6b8a', 'Nobody has ever got past forty.'),
     K('u', 'Music Box', 3, { onFlip: { light: 1 } }, 'musicbox #c98fb2 #6b4a8a', 'Plays one tune. You know the one.'),
@@ -77,6 +81,8 @@ const byFamily = {
     F('c', 'Pendulum Twins', 4, 6, 5, { guard: 1 }, 0, 'clock #fff1dc #b9563f', 'One’s always coming as the other goes.'),
     F('u', 'Overtime Clerk', 4, 4, 4, { turn: { hour: 2 } }, { turn: { draw: 1 } }, 'person #e9bd97 #5b6b7a visor', 'Asleep at the desk still counts.'),
     F('r', 'Midnight Tailor', 5, 5, 5, { turn: { draw: 1 } }, { restless: 1 }, 'person #5e3a2a #b03a5b curl', 'Takes in the evenings by an inch.'),
+    F('t', 'Two O’Clock Knight', 5, 5, 5, { twice: 1 }, { twice: 1 }, 'person #e9bd97 #8a5a34 helmet', 'Late for every battle. Twice.'),
+    M('t', 'Yesterday Again', 4, { rewind: 1 }, 'hourglass #cfe3ff #b03a5b', 'You’ll remember this tomorrow. Or did you?'),
     M('c', 'Borrowed Hour', 1, { hour: 3, draw: 1 }, 'hourglass #ffd8c2 #e0705c', 'You’ll never notice it’s gone.'),
     M('u', 'Daylight Saving', 6, { again: 1 }, 'sunclock #ffd95a #d8604c', 'Nobody knows who’s saving it, or for what.'),
     K('r', 'Pocket Watch', 3, { swift: 1 }, 'watch #f1c456 #8a5a34', 'Runs fast. So do you.'),
@@ -97,6 +103,8 @@ const byFamily = {
     F('c', 'Curtain Crowd', 4, 1, 1, { guard: 1, crowd: 1 }, { guard: 1, crowd: 1 }, 'curtain #c4506a #f1b9a5', 'You’re the show.'),
     F('u', 'Nap Committee', 4, 3, 3, { arrive: { moth: 1 } }, { aura: 1 }, 'cocoon #d7e2c4 #8aa36f', 'All in favour, say zzz.'),
     F('r', 'Cloud of Wings', 7, 5, 5, { flutter: 1, arrive: { moth: 4 } }, { flutter: 1, arrive: { moth: 4 } }, 'swarm #f4efe2 #a9bfa0', 'Don’t wear your good hat.'),
+    F('t', 'Moon Eater', 6, 5, 5, { flutter: 1, turn: { moth: 1 } }, { flutter: 1, mothBright: 2 }, 'moth #cdbfe8 #ffe08a crown', 'It tasted like cheese, actually.'),
+    K('t', 'Bottomless Wardrobe', 3, { onGone: { moth: 1 } }, 'curtain #6b4358 #cdbfa6', 'Do not try on the coats.'),
     S('r', 'Swarm the Bulb', 5, { boostAll: 2 }, 'swarmbulb #ffe08a #6d9a78', 'Everyone. Now. The light.'),
     M('u', 'Sticky Fingers', 4, { dim: 3, draw: 1 }, 'jam #e4572e #fff0e0', 'It was like this when we got here.'),
     K('r', 'Open Window', 3, { turn: { moth: 1 } }, 'window #bfe3e6 #6d9a78', 'Somebody left the light on, too.'),
@@ -135,6 +143,7 @@ const DO = {
   draw: k => `draw ${n(k, 'card')}`, light: k => `light ${n(k, 'lantern')}`, dim: k => `every rival loses ${n(k, 'lantern')}`, drain: k => `take ${n(k, 'lantern')} from a rival`, hour: k => `get ${n(k, 'hour')} to spend`.replace('a hour', 'an hour'),
   beat: k => k > 50 ? 'beat any rival’s Folk' : `beat a rival’s Folk with ${k} Glow or less`, hushSmall: k => `beat everyone’s Folk with ${k} Glow or less`, tire: () => 'a rival’s Folk is tired until after their next turn',
   boost: k => `one of your Folk gets +${k} Glow this turn`, boostAll: k => `your Folk get +${k} Glow this turn`, moth: k => k === 1 ? 'a Little Moth arrives' : `${k} Little Moths arrive`, rescue: () => 'take back the last Folk you lost', again: () => 'take another turn after this one',
+  longDay: () => 'it becomes day and stays day until your next turn', weakest: () => 'every rival’s weakest Folk is beaten', rewind: () => 'everyone’s Folk go back to their hands',
 };
 const list = e => cap(Object.entries(e).filter(([k]) => DO[k]).map(([k, v]) => DO[k](v)).join(', then ')) + '.';
 /** What each keyword means, for the rules page and the full view of a card. */
@@ -147,10 +156,12 @@ const HALF = {
   guard: word('Guard'), flutter: word('Flutter'), quick: word('Quick'), heavy: word('Heavy'), restless: word('Restless'), thief: word('Thief'),
   arrive: e => ['Arrives', list(e)], sleep: e => ['Falls asleep', list(e)], wake: e => ['Wakes up', list(e)], turn: e => ['Each turn', list(e)], through: e => ['Gets through', list(e)], gone: e => ['Beaten', list(e)],
   aura: k => ['', `Your other Folk have +${k} Glow.`], crowd: k => ['', `+${k} Glow for each other Folk you have.`],
+  save: k => ['', `If your last lantern goes out, lose this Folk and light ${k}.`], twice: () => ['', 'You can raid twice a turn.'], mothBright: k => ['', `Your Little Moths have +${k} Glow.`],
 };
 const KEEP = {
   turn: e => ['Each turn', list(e)], nightfall: e => ['Nightfall', list(e)], onLight: e => ['', `Whenever you light lanterns, ${list(e).toLowerCase()}`], onFlip: e => ['', `Whenever one of your Folk turns over, ${list(e).toLowerCase()}`],
   bright: k => ['', `Your Folk have +${k} Glow.`], nightBright: k => ['', `Your Folk have +${k} Glow while they’re asleep.`], smallBright: k => ['', `Your Folk that cost 2 or less have +${k} Glow. So do Little Moths.`], swift: () => ['', 'All your Folk are Quick.'], shelter: k => ['', `Each raider puts out ${k} lantern fewer in your home.`],
+  dreamy: () => ['', 'Your Folk arrive asleep, and they don’t wake when day breaks.'], onGone: e => ['', `Whenever one of your Folk is beaten, ${list(e).toLowerCase().replace('little moth', 'Little Moth')} Little Moths don’t count.`],
 };
 const half = (o, T) => Object.entries(o).filter(([k]) => T[k]).map(([k, v]) => T[k](v));
 /** { top, dream }: rules text for each side, as [keyword, sentence] pairs. */
@@ -171,7 +182,8 @@ export const STARTERS = {
   clock: { dreamer: 'grandmother-clock', cards: pair(['spare-cog', 'second-hand', 'cuckoo-courier', 'early-bird', 'pocket-watchdog', 'snooze-button', 'pendulum-twins', 'overtime-clerk', 'midnight-tailor', 'daylight-saving', 'egg-timer', 'overwound']) },
   moth: { dreamer: 'moth-mother', cards: pair(['curtain-crowd', 'sock-nibbler', 'coat-closet-moth', 'lost-umbrella', 'lamp-dancer', 'silk-cousins', 'sweater-critic', 'nap-committee', 'cloud-of-wings', 'sticky-fingers', 'moth-eaten-map', 'hush-now']) },
 };
-export const DECK_SIZE = 24, HOURS = 16, MAX_COPIES = 2, MAX_FAMILIES = 2; // you choose 24 cards, and 16 Quiet Hours are added free
+export const DECK_SIZE = 24, HOURS = 16, MAX_COPIES = 2, MAX_FAMILIES = 2, TALE_ODDS = 8; // you choose 24 cards, and 16 Quiet Hours are added free
+export const maxCopies = c => c.type === 'dreamer' || c.r === 't' ? 1 : MAX_COPIES;
 /** Problems with a deck { dreamer, cards }, as sentences. Empty means it's legal. */
 export function deckIssues({ dreamer, cards }) {
   const out = [], cnt = {}, fam = new Set();
@@ -180,13 +192,14 @@ export function deckIssues({ dreamer, cards }) {
   if (cards.length !== DECK_SIZE) out.push(cards.length < DECK_SIZE ? `Add ${DECK_SIZE - cards.length} more.` : `Remove ${cards.length - DECK_SIZE}.`);
   if (fam.size > MAX_FAMILIES) out.push('Use at most two families, counting your Dreamer’s.');
   if (Object.values(cnt).some(v => v > MAX_COPIES)) out.push('At most two of each card.');
+  if (Object.keys(cnt).some(id => CARD[id].r === 't' && cnt[id] > 1)) out.push('Only one of each Tall Tale.');
   return out;
 }
-/** A 12-card pack: 7 common, 3 uncommon, 1 rare, 1 Moonlit special. No repeats; at least 4 cheap cards and 7 Folk. */
+/** A 12-card pack: 7 common, 3 uncommon, 1 rare (or, one time in eight, a Tall Tale), 1 Moonlit special. No repeats; at least 4 cheap cards and 7 Folk. */
 export function openPack(r) {
   const of = k => CARDS.filter(c => c.r === k), take = (a, k) => { a = a.slice(); const o = []; while (k--) o.push(a.splice((r() * a.length) | 0, 1)[0]); return o; };
   for (;;) {
-    const p = [...take(of('c'), 7), ...take(of('u'), 3), ...take(of('r'), 1)], x = r(), left = of(x < .6 ? 'c' : x < .9 ? 'u' : 'r').filter(c => !p.includes(c));
+    const p = [...take(of('c'), 7), ...take(of('u'), 3), ...take(of(r() < 1 / TALE_ODDS ? 't' : 'r'), 1)], x = r(), left = of(x < .6 ? 'c' : x < .9 ? 'u' : x < .99 ? 'r' : 't').filter(c => !p.includes(c));
     const all = [...p, take(left, 1)[0]];
     if (all.filter(c => c.h <= 2 && c.type !== 'time').length >= 4 && all.filter(c => c.folk).length >= 7) return all.map((c, i) => ({ id: c.id, moonlit: i === 11 }));
   }

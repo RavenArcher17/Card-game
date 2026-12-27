@@ -1,9 +1,9 @@
 import * as E from './engine.js';
-const KEEP = { bright: 3, nightBright: 1.6, smallBright: 2, swift: 1.5, shelter: 2, onLight: 2, onFlip: 2 };
+const KEEP = { bright: 3, nightBright: 1.6, smallBright: 2, swift: 1.5, shelter: 2, onLight: 2, onFlip: 2, dreamy: 2, onGone: 3 };
 // Roughly how well player i is doing, measured in cards.
 function side(s, i) {
   const q = s.p[i]; if (q.out) return -40; let v = E.lifeWorth(q.L), hold = 0;
-  for (const f of q.team) v += E.worth(s, i, f);
+  for (const f of q.team) { v += E.worth(s, i, f); if (s.hold !== null) v += (f.c.w - f.c.d) * .15; }
   for (const k of q.keep) { for (const x in k.a) v += KEEP[x] || 0; if (k.a.turn) v += E.effectWorth(k.a.turn) * 2; if (k.a.nightfall) v += E.effectWorth(k.a.nightfall); }
   for (const c of q.al) v += E.effectWorth(c.a) * .85 + (c.a.hushSmall ? 1 : 0);
   let tm = 0; for (const c of q.hand) if (c.type === 'time') tm++; else { v += 1.25; if (c.now && c.h <= q.h) hold += .25; }
