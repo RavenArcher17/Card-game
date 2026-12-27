@@ -121,7 +121,8 @@ let gid = 0;
 export function art(card, asleep, theme = 'town', tall = false) { // tall: fills a whole card, with ground running on underneath
   const src = painted(card, asleep); // a painted picture, if this card has one; the drawing below is the fallback
   if (src) { // slide the picture so that the face sits in the window between the name and the type line
-    const f = PAINTED[card.id], y = f[asleep && card.folk && f[1] ? 1 : 0], top = Math.max(-190, Math.min(80, 300 - y)), place = `y="${tall ? top : 0}" width="688" height="672"`;
+    const f = PAINTED[card.id], y = f[asleep && card.folk && f[1] ? 1 : 0], k = tall === true && !card.folk ? 1.25 : 1; // small cards without Glow badges show more of the picture, so it is drawn bigger
+    const top = k > 1 ? Math.max(0, Math.min(120, 485 - y * k)) : Math.max(-190, Math.min(80, 300 - y)), place = `x="${344 - 344 * k}" y="${tall ? top : 0}" width="${688 * k}" height="${672 * k}"`;
     return `<svg viewBox="${tall ? '0 0 688 963' : `24 ${Math.max(0, Math.min(192, y - 230))} 640 480`}" preserveAspectRatio="xMidY${tall ? 'Min' : 'Mid'} slice" aria-hidden="true"><rect width="688" height="963" fill="#1b1420"/><image href="${src}" ${place}/>${theme === 'moonlit' ? `<rect ${place} fill="#5b86e0" opacity=".6" style="mix-blend-mode:color"/>` : ''}</svg>`;
   }
   const th = THEMES[theme] || THEMES.town, q = th.pal(card.fam), [b, a, k, x] = card.art.split(' '), g = 'g' + gid++, night = asleep && card.folk, sky = night ? q.night : q.day, hill = night ? q.hill2 : q.hill;
