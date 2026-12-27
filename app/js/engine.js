@@ -3,7 +3,8 @@
 // s.turn is whose turn it is. s.cur is who has to decide something right now (they differ during a raid).
 import { MOTH, HOUR, HOURS } from './cards.js';
 export const LIFE = { 2: 20, 3: 25, 4: 30 }; // more players, more lanterns: there are more raids to live through
-export const DEFAULT = { hand: 6, handMax: 9, draw: 2, open: 0, late: 1, team: 8, keep: 3, empty: 3 };
+export const DEFAULT = { hand: 6, handMax: 9, draw: 2, open: 0, late: 1, team: 8, keep: 3, empty: 3,
+  extra: [0, 1, 1, 2], ahead: [0, 0, 1, 1] }; // by turn order: extra hours on your first turn, and Quiet Hours already in play. Lanterns are the same for everyone, so nobody starts as the target.
 
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -13,7 +14,7 @@ export function newGame(decks, r, { first = 0, ev = null, ...cfg } = {}) {
   const c = { ...DEFAULT, life: LIFE[decks.length], ...cfg };
   const s = { c, cur: first, turn: first, starter: first, round: 1, night: false, raid: null, again: false, over: false, winner: -1, turns: 0, nid: 1, seed: (r() * 2 ** 31) | 0, ev,
     p: decks.map(d => ({ L: c.life, out: false, dr: d.dreamer, deck: shuffle([...d.cards, ...Array(HOURS).fill(HOUR)], r), dn: d.cards.length + HOURS, hand: [], disc: [], time: [], team: [], keep: [], al: [], h: 0, set: false, raided: false, pw: true, x: 0, hit: 0 })) };
-  s.p.forEach((q, i) => { const z = (i - first + s.p.length) % s.p.length; if (z) q.x = s.p.length > 2 ? 2 : 1; /* whoever isn't first gets an extra hour on their first turn, or two with three or four players */ draw(s, i, c.hand + Math.min(z, 1) * c.late); // too many or too few hours to start with: swap cards until the hand is playable
+  s.p.forEach((q, i) => { const z = (i - first + s.p.length) % s.p.length; q.x = c.extra[z]; for (let k = 0; k < c.ahead[z]; k++) { const at = q.deck.indexOf(HOUR); q.time.push(HOUR); q.deck[at] = q.deck[--q.dn]; } draw(s, i, c.hand + Math.min(z, 1) * c.late); // too many or too few hours to start with: swap cards until the hand is playable
     for (let k = 0; k < 9; k++) { const n = q.hand.filter(x => x.type === 'time').length, want = n < 2 ? true : n > 4 ? false : null; if (want === null) break; const at = q.hand.findIndex(x => (x.type === 'time') !== want), dk = q.deck.findIndex((x, z) => z < q.dn && (x.type === 'time') === want); if (dk < 0) break; [q.hand[at], q.deck[dk]] = [q.deck[dk], q.hand[at]]; } });
   begin(s, first, true); return s;
 }
@@ -178,7 +179,7 @@ export function apply(s, a) {
     if (s.raid && !s.over) { const R = s.raid; if (s.p[R.i].out || s.p[R.j].out) { s.raid = null; s.cur = s.turn; } else { R.quiet = 0; R.who = i === R.i ? R.j : R.i; if (!a.hold) react(s); } }
     if (!s.over && !s.raid && s.p[s.turn].out) pass(s);
   } else if (a.k === 'set') { const c = q.hand.splice(a.i, 1)[0]; q.time.push(c); q.set = true; q.h++; log(s, { k: 'set', i }); }
-  else if (a.k === 'power') { q.pw = false; q.h -= q.dr.h; log(s, { k: 'power', i, c: q.dr, tg: a.tg?.id, to: a.tg?.i }); resolve(q.dr.a, a.tg); }
+  else if (a.k === 'power') { q.pw = false; q.h -= q.dr.h; log(s, { k: 'power', i, c: q.dr, tg: a.tg?.id, to: a.tg?.i }); resolve(q.dr.a, a.tg); if (!s.over && q.out) pass(s); } // nightfall can set off a rival's Alarm
   else if (a.k === 'raid') { const F = a.ids.map(id => q.team.find(f => f.id === id)); q.raided = true; s.raid = { i, j: a.j, ids: a.ids.slice(), b: {}, step: 'block', who: i, quiet: 0 }; log(s, { k: 'raid', i, j: a.j });
     for (const f of F) if (!has(f, 'restless')) f.r = false;
     s.cur = a.j; if (!blockers(s).some(f => F.some(r => canBlock(f, r)))) return apply(s, { k: 'block', b: {} }); }

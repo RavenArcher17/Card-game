@@ -6,13 +6,17 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../app/js/engine.js';
 import * as AI from '../app/js/ai.js';
 import { CARD, CARDS, DREAMERS, STARTERS, openPack } from '../app/js/cards.js';
+// TWEAK='{"card":{"torch-bear":{"h":2}},"swap":{"clock":{"egg-timer":"hush-now"}}}' tries out changes to cards and starter decks without editing them.
+{ const t = JSON.parse(process.env.TWEAK || '{}'); for (const k in t.card) Object.assign(CARD[k], t.card[k]); for (const f in t.swap) STARTERS[f].cards = STARTERS[f].cards.map(x => t.swap[f][x] || x); for (const f in t.lead) STARTERS[f].dreamer = t.lead[f]; }
 const n = +(process.env.N || 2), MODE = process.env.MODE || 'starters', ai = process.env.AI || 'greedy', P = { ...AI, easy: AI.LEVELS.easy.make, normal: AI.LEVELS.normal.make }, fams = Object.keys(STARTERS), pc = x => (100 * x).toFixed(0) + '%';
 const deck = (f, r) => { const pick = a => a[(r() * a.length) | 0];
   if (MODE === 'pack') return { dreamer: pick(DREAMERS), cards: [...openPack(r), ...openPack(r)].map(x => CARD[x.id]) };
   if (MODE === 'mix') { const a = CARDS.filter(c => c.fam === f), b = CARDS.filter(c => c.fam === 'any'); return { dreamer: pick(DREAMERS.filter(d => d.fam === f)), cards: [...E.shuffle([...a, ...a], r).slice(0, 18), ...E.shuffle([...b, ...b], r).slice(0, 6)] }; }
   return { dreamer: CARD[STARTERS[f].dreamer], cards: STARTERS[f].cards.map(x => CARD[x]) }; };
+// Every way of seating different families round the table, used equally often, so neither a seat nor a neighbour favours anyone.
+const SEATS = (function all(a) { return a.length === n ? [a] : [0, 1, 2, 3].filter(x => !a.includes(x)).flatMap(x => all([...a, x])); })([]);
 function play({ k, who }, cfg) {
-  const r = E.rng(k * 7919 + 13), f = [...Array(n)].map((_, i) => fams[(k + (n === 2 ? i * (1 + ((k >> 2) % 3)) : i)) % 4]), s = E.newGame(f.map(x => deck(x, r)), r, { ...cfg, first: 0 }), A = f.map((_, i) => P[who ? who[(i + k) % n === 0 ? 0 : 1] : ai](r));
+  const r = E.rng(k * 7919 + 13), f = SEATS[k % SEATS.length].map(i => fams[i]), s = E.newGame(f.map(x => deck(x, r)), r, { ...cfg, first: 0 }), A = f.map((_, i) => P[who ? who[(i + k) % n === 0 ? 0 : 1] : ai](r));
   const acts = {}, used = f.map(() => new Set()), lead = {}, own = f.map(() => 0), out = []; if (MODE === 'mix') s.p.forEach((q, i) => { for (const c of [...q.deck.slice(0, q.dn), ...q.hand, q.dr]) used[i].add(c.id); }); let g = 0, big = 0, dmg = 0, stuck = 0;
   while (!s.over && g++ < 4000) { const i = s.cur, a = A[i](s), q = s.p[i], c = a.k === 'play' ? q.hand[a.i] : null, t = c?.type === 'moment' && s.raid ? 'surprise' : a.k; acts[t] = (acts[t] || 0) + 1; if (a.k === 'end') { own[i]++; if (q.h >= 3 && own[i] > 3) stuck++; }
     const L0 = s.p.map(q => q.L), al = s.p.map(q => q.out); E.apply(s, a); s.p.forEach((q, j) => { const d = L0[j] - q.L; if (d > 0) { dmg += d; big = Math.max(big, d); } if (q.out && !al[j]) out.push([j, s.round]); });

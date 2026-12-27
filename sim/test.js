@@ -45,6 +45,9 @@ s = table([{ hand: ['lantern-festival'], deck: [] }, {}]); play(s, 'lantern-fest
 s = table([{ team: [['firefly-jar']], keep: ['storm-lantern'] }, {}]); E.apply(s, { k: 'end' }); E.apply(s, { k: 'end' }); assert(s.night); assert.deepEqual(L20(s), [20, 20]); E.apply(s, { k: 'end' }); E.apply(s, { k: 'end' }); assert.deepEqual(L20(s), [21, 19], 'Storm Lantern');
 s = table([{ dr: 'grandmother-clock' }, { team: [['paper-boy']] }]); E.apply(s, { k: 'power', tg: { i: 1, id: id(s, 1, 0) } }); E.apply(s, { k: 'end' }); assert(!s.p[1].team[0].r, 'tired through their next turn'); E.apply(s, { k: 'end' }); E.apply(s, { k: 'end' }); assert(s.p[1].team[0].r);
 
+s = table([{ dr: 'sofa-captain', L: 3 }, { al: ['overwound'] }, {}]); E.apply(s, { k: 'power' }); assert(s.p[0].out && !s.over); assert.equal(s.cur, 1, 'knocked out by an Alarm on your own turn: play moves on');
+for (const n of [2, 3, 4]) { const t = E.newGame(Array(n).fill({ dreamer: CARD['torch-bear'], cards: of(Array(DECK_SIZE).fill('paper-boy')) }), E.rng(3), { first: 1 }), at = z => t.p[(1 + z) % n]; assert.equal(new Set(L20(t)).size, 1, 'everyone starts with the same lanterns'); assert.deepEqual([...Array(n)].map((_, z) => at(z).hand.length), [6, 7, 7, 7].slice(0, n)); assert.deepEqual([...Array(n)].map((_, z) => at(z).time.length), [0, 0, 1, 1].slice(0, n)); const seen = [t.p[1].h]; for (let z = 1; z < n; z++) { E.apply(t, { k: 'end' }); seen.push(t.p[t.cur].h); } assert.deepEqual(seen, [0, 1, 2, 3].slice(0, n), 'later players get a head start on hours'); }
+
 // ---------- random play never breaks anything ----------
 const snap = t => JSON.stringify({ ...t, ev: 0, c: 0 }, (k, v) => v && v.say ? v.id : v); let moves = 0; const G = +process.env.G || 160, kinds = new Set();
 for (let g = 0; g < G; g++) {

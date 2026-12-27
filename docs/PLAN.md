@@ -21,8 +21,16 @@ coins only, never money; the phone version comes first, and every card must stay
 Dreamer's, plus Neutral), and 16 free Quiet Hours. That makes a 40-card deck.
 
 **Setup:** 20 lanterns each with two players, 25 with three, 30 with four. Draw six cards; you need two to four Time
-cards among them, so swap until you have that. It starts by day. Whoever goes first doesn't draw on their first turn.
-Everyone else starts with one extra card and has an extra hour on their first turn (two with three or four players).
+cards among them, so swap until you have that. It starts by day.
+
+Everyone always has the same lanterns, so nobody starts as the obvious target. Later players get a head start instead:
+
+| Turn order | Head start |
+|---|---|
+| First | None, and no draw on their first turn |
+| Second | One extra card, and an extra hour on their first turn |
+| Third | The same, and a Quiet Hour from their deck already in play |
+| Fourth | The same as third, but two extra hours on their first turn |
 
 **Winning:** put out everyone else's lanterns. At 0 you're out. The last one glowing wins.
 
@@ -89,22 +97,30 @@ The normal computer player, using these rules (`sim/check.sh` repeats it in unde
 
 | Question | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Wins by seat (fair share) | 54, 46 (50) | 47, 24, 29 (33) | 28, 25, 23, 24 (25) |
+| Wins by seat (fair share) | 53, 47 (50) | 34, 30, 36 (33) | 28, 25, 26, 21 (25) |
 | Rounds in a typical game | 9 | 10 | 12 |
 | First player out, on average | round 9 | round 8 | round 8 |
-| Leader after round 3 goes on to win | 57% | 33% | 36% |
-| Leader after round 5 goes on to win | 67% | 43% | 43% |
-| Starter decks: Lamp, Sleep, Clock, Moth | 53, 50, 49, 49 | 37, 38, 28, 31 | 35, 22, 16, 27 |
+| Leader after round 3 goes on to win | 61% | 39% | 32% |
+| Leader after round 5 goes on to win | 69% | 45% | 39% |
+| Starter decks: Lamp, Sleep, Clock, Moth | 53, 48, 55, 44 | 32, 35, 32, 34 | 28, 22, 22, 27 |
+| Random one-family decks, same order | 34, 50, 53, 63 | 36, 34, 31, 32 | 34, 27, 20, 19 |
 
-With two players, the normal AI beats random play every time, the hard AI beats the normal one 80% of the time, and
-the normal one beats the easy one 95%.
+With two players, the normal AI beats random play and the easy AI nearly every time, and the hard AI beats the normal
+one about 90% of the time.
 
 **Tested and changed:** 20 lanterns for four players (somebody was out by round 6), and Flutter that Guards
 couldn't stop (Mothkin won 79% of two-player games). The easy and normal computer players also avoid piling on to
 somebody who has just been raided.
 
-**Still to fix:** going first is too good with three players, Clockmenders are weak with four, and in random decks
-Mothkin are ahead with two players (63%).
+Giving later players more lanterns also evened out the seats, but it was dropped: it makes the last player the target.
+Magic's four-player format has a similar edge for going first (about 29% for the first seat and 21.5% for the last on
+https://playgroup.gg/commander/turn-order).
+
+Clockmenders and Mothkin fell behind at bigger tables because they had one Guard each and get raided from several
+sides. They have more Guards now.
+
+**Still to fix:** in random one-family decks, Mothkin win too often with two players and Lamplighters too rarely.
+With four players it's the other way round. The starter decks don't have this problem.
 
 **A simulator can't measure fun.** It shows the game is fair and rewards thinking. People have to say the rest.
 
@@ -139,7 +155,7 @@ behaviour always match.
 ## 8. What's next
 
 1. **Playtest** this version, with 2 players and with more.
-2. Balance: going first with three players, Clockmenders with four.
+2. Balance home-made Mothkin and Lamplighter decks, once people have built some.
 3. Print-at-home cards.
 4. Online play with friends.
 5. Set 2.
