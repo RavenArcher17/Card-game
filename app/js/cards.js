@@ -41,6 +41,12 @@ const byFamily = {
     F('r', 'Lighthouse Keeper', 6, 7, 4, { turn: { light: 1 } }, { guard: 1 }, 'lighthouse #fdf6ec #d8423a', 'The nearest sea is forty miles away.'),
     F('t', 'Last Lamplighter', 6, 4, 3, { save: 3 }, { save: 3 }, 'person #f2c6a0 #c8553d top', 'One wick left. Plenty.'),
     M('t', 'Endless Afternoon', 4, { light: 4, longDay: 1 }, 'sunrise #ffe28a #e8744a', 'It’s still four o’clock. Somehow.'),
+    F('c', 'Matchstick Racer', 2, 3, 1, { quick: 1, gone: { dim: 2 } }, 0, 'person #f2c6a0 #e4572e helmet', 'Brakes are extra.'),
+    F('c', 'Soup Ladler', 3, 3, 3, { arrive: { light: 3 } }, { guard: 1 }, 'person #c98560 #e8744a bun', 'There’s always another bowl.'),
+    F('u', 'Kettle Drummer', 3, 3, 3, { onLight: { boostAll: 1 } }, 0, 'person #edb893 #3f7d84 flat', 'Comes to the boil in the second verse.'),
+    F('r', 'Festival Dragon', 6, 5, 4, { turn: { dim: 2 } }, { turn: { light: 2 } }, 'lizard #d8423a #f6c945', 'Forty feet long. Eighty feet.'),
+    M('c', 'Burnt Toast', 2, { dim: 3 }, 'snack #4a3528 #e4572e', 'Scrape it off. No one will know.'),
+    M('u', 'Both Ends', 2, { draw: 3, pay: 2 }, 'candles #fff3d6 #e4572e', 'Twice the light. Half the evening.'),
     S('c', 'Rise and Shine', 2, { day: 1, boostAll: 1 }, 'sunrise #ffd25a #f28c5b', 'Five more minutes? No.'),
     M('u', 'Lantern Festival', 4, { light: 4, draw: 1 }, 'lanterns #ffd95a #e4572e', 'Bring a match. Bring a friend.'),
     K('u', 'Storm Lantern', 3, { onLight: { dim: 1 } }, 'lantern #ffd95a #35606b', 'Weatherproof. Mostly.'),
@@ -61,6 +67,12 @@ const byFamily = {
     F('r', 'Moonlit Barber', 4, 3, 3, 0, { aura: 2 }, 'person #7a4a35 #e9edf7 beard', 'You wake with excellent hair and questions.'),
     F('r', 'Whale in the Attic', 7, 4, 12, { guard: 1 }, { heavy: 1 }, 'whale #5d8fc7 #dcecf7', 'We stopped asking how it got up there.'),
     F('t', 'Thing Under the Bed', 6, 2, 8, { sleep: { weakest: 1 } }, { heavy: 1 }, 'ghost #5b4a8a #aebfee', 'It’s frightened of mornings.'),
+    F('c', 'Sleeptalker', 2, 2, 2, { sleep: { dim: 1 } }, { wake: { dim: 1 } }, 'person #edb893 #6f7fcb', 'Knows all your secrets. Tells them to the cat.'),
+    F('c', 'Blanket Hog', 3, 2, 5, { guard: 1 }, { wake: { light: 3 } }, 'pillow #e6c9a8 #8fb2d9', 'You had half. Had.'),
+    F('u', 'Night Mare', 4, 2, 5, 0, { quick: 1, flutter: 1 }, 'dog #4a4f9e #cdd9ff', 'Lovely in the mornings.'),
+    F('c', 'Mattress Mammoth', 6, 3, 9, { guard: 1 }, { heavy: 1 }, 'giant #6f7fcb #f7f3ff', 'Extinct? No. Extra firm.'),
+    F('r', 'Lucid Dreamer', 6, 4, 5, { onFlip: { light: 1 } }, { onFlip: { dim: 1 } }, 'person #d9a27a #3c4a8f curl', 'Knows it’s a dream. Is making the most of it.'),
+    S('u', 'Toss and Turn', 1, { turnAll: 1, draw: 1 }, 'bed #cdd9ff #6f7fcb', 'The cold side. The other cold side.'),
     K('t', 'Second Moon', 4, { dreamy: 1 }, 'moon #e3dcff #8fa9e6', 'Don’t point. It’s shy.'),
     S('c', 'Lullaby', 1, { flip: 1, draw: 1 }, 'note #cdd9ff #6f7fcb', 'Second verse, same as the zzz.'),
     M('c', 'Counting Sheep', 3, { beat: 4 }, 'sheep #ffffff #5b6b8a', 'Nobody has ever got past forty.'),
@@ -81,6 +93,12 @@ const byFamily = {
     F('c', 'Pendulum Twins', 4, 6, 5, { guard: 1 }, 0, 'clock #fff1dc #b9563f', 'One’s always coming as the other goes.'),
     F('u', 'Overtime Clerk', 4, 4, 4, { turn: { hour: 2 } }, { turn: { draw: 1 } }, 'person #e9bd97 #5b6b7a visor', 'Asleep at the desk still counts.'),
     F('r', 'Midnight Tailor', 5, 5, 5, { turn: { draw: 1 } }, { restless: 1 }, 'person #5e3a2a #b03a5b curl', 'Takes in the evenings by an inch.'),
+    F('u', 'Bell Ringer', 3, 3, 3, { onRing: { draw: 1 } }, { onRing: { draw: 1 } }, 'person #c98560 #d79a5b', 'Pardon?'),
+    F('c', 'Wind-Up Rhino', 6, 7, 6, { heavy: 1 }, { heavy: 1 }, 'dog #c79a6b #8a5a34', 'Point it away from the china.'),
+    A('c', 'Tea Time', 1, 'day', { light: 1, draw: 2 }, 'teapot #f1c456 #8a5a34', 'It’s always four somewhere.'),
+    A('u', 'Rude Awakening', 2, 'day', { weakest: 1 }, 'moonclock #ffb7a0 #c2443a', 'It has a snooze. It won’t tell you where.'),
+    M('u', 'Second Wind', 3, { ready: 1, more: 1 }, 'spring #f1c456 #3f7d84', 'Wind it again. Wind it again!'),
+    K('r', 'Echo Chamber', 3, { echo: 1 }, 'sunclock #d79a5b #4a2030', 'Is anybody there? There? There?'),
     F('t', 'Two O’Clock Knight', 5, 5, 5, { twice: 1 }, { twice: 1 }, 'person #e9bd97 #8a5a34 helmet', 'Late for every battle. Twice.'),
     M('t', 'Yesterday Again', 4, { rewind: 1 }, 'hourglass #cfe3ff #b03a5b', 'You’ll remember this tomorrow. Or did you?'),
     M('c', 'Borrowed Hour', 1, { hour: 3, draw: 1 }, 'hourglass #ffd8c2 #e0705c', 'You’ll never notice it’s gone.'),
@@ -103,6 +121,12 @@ const byFamily = {
     F('c', 'Curtain Crowd', 4, 1, 1, { guard: 1, crowd: 1 }, { guard: 1, crowd: 1 }, 'curtain #c4506a #f1b9a5', 'You’re the show.'),
     F('u', 'Nap Committee', 4, 3, 3, { arrive: { moth: 1 } }, { aura: 1 }, 'cocoon #d7e2c4 #8aa36f', 'All in favour, say zzz.'),
     F('r', 'Cloud of Wings', 7, 5, 5, { flutter: 1, arrive: { moth: 4 } }, { flutter: 1, arrive: { moth: 4 } }, 'swarm #f4efe2 #a9bfa0', 'Don’t wear your good hat.'),
+    F('c', 'Button Borrower', 2, 2, 1, { thief: 1 }, { flutter: 1, thief: 1 }, 'moth #8f9a5b #4a5530 button', 'Borrows them the way the sea borrows sand.'),
+    F('c', 'Origami Moth', 3, 3, 3, { flutter: 1 }, { flutter: 1 }, 'moth #f7f0dc #c9a86b', 'Keep away from candles. And rain. And cats.'),
+    F('u', 'Overdue Cocoon', 3, 2, 4, { guard: 1, sleep: { moth: 2 } }, 0, 'cocoon #d7e2c4 #6d9a78', 'Any day now. Any night, rather.'),
+    F('r', 'Ballroom Duchess', 5, 3, 3, { flutter: 1, arrive: { moth: 2 }, wings: 1 }, { flutter: 1, arrive: { moth: 2 }, wings: 1 }, 'moth #b9a4c9 #6b4a8a crown', 'Has never once touched the floor.'),
+    M('c', 'Moth Ball', 3, { moth: 3 }, 'swarm #f4efe2 #b89ac0', 'Carriages at dawn. Tiny ones.'),
+    K('u', 'Sweet Tooth', 4, { turn: { light: 1, dim: 1 } }, 'jam #ffd95a #c98fb2', 'Dentists hate it. Moths adore it.'),
     F('t', 'Moon Eater', 6, 5, 5, { flutter: 1, turn: { moth: 1 } }, { flutter: 1, mothBright: 2 }, 'moth #cdbfe8 #ffe08a crown', 'It tasted like cheese, actually.'),
     K('t', 'Bottomless Wardrobe', 3, { onGone: { moth: 1 } }, 'curtain #6b4358 #cdbfa6', 'Do not try on the coats.'),
     S('r', 'Swarm the Bulb', 5, { boostAll: 2 }, 'swarmbulb #ffe08a #6d9a78', 'Everyone. Now. The light.'),
@@ -117,6 +141,12 @@ const byFamily = {
     F('c', 'Someone’s Grandad', 3, 4, 3, 0, 0, 'person #f0cbb0 #8b9a6b beard', 'Not yours. But he’ll do.'),
     F('u', 'Teapot Philosopher', 4, 3, 3, { arrive: { draw: 2 } }, { arrive: { draw: 2 } }, 'teapot #f6f1ea #4f86a8', 'I steep, therefore I am.'),
     F('u', 'Night Bus', 5, 5, 7, 0, { heavy: 1 }, 'bus #d8453b #ffe9b8', 'Stops everywhere except your stop.'),
+    F('c', 'Garden Gnome', 1, 1, 2, { guard: 1 }, { guard: 1 }, 'person #d8d2c4 #3f8f8a beard', 'Has seen things. Mostly slugs.'),
+    F('c', 'Lost Property Clerk', 3, 3, 3, { arrive: { rescue: 1 } }, { arrive: { rescue: 1 } }, 'person #d9a27a #3f8f8a glasses', 'Can you describe your left glove?'),
+    F('c', 'Very Large Duck', 5, 6, 6, 0, 0, 'bird #fdfdfd #f6a531', 'Nobody has asked it to leave.'),
+    S('c', 'Banana Skin', 1, { slip: 3 }, 'snack #ffd95a #e0b53a', 'A classic. A menace.'),
+    M('u', 'Spring Clean', 2, { tidy: 1, draw: 1 }, 'curtains #bfe3e6 #f5ead2', 'If it doesn’t spark, sweep it.'),
+    K('c', 'Biscuit Tin', 3, { daybreak: { light: 3 } }, 'snack #4f86a8 #f1c456', 'It’s never biscuits.'),
     S('c', 'Hush Now', 2, { beat: 3 }, 'hush #d9e2ea #5d7f95', 'Shhh. Shhhhh. There.'),
     M('c', 'Midnight Snack', 2, { draw: 2 }, 'snack #ffd9a0 #c8744a', 'It doesn’t count if it’s dark.'),
     M('r', 'Weighted Blanket', 5, { beat: 99 }, 'blanket #8aa9b8 #dcb8c4', 'Resistance is snuggly.'),
@@ -143,6 +173,7 @@ const DO = {
   draw: k => `draw ${n(k, 'card')}`, light: k => `light ${n(k, 'lantern')}`, dim: k => `every rival loses ${n(k, 'lantern')}`, drain: k => `take ${n(k, 'lantern')} from a rival`, hour: k => `get ${n(k, 'hour')} to spend`.replace('a hour', 'an hour'),
   beat: k => k > 50 ? 'beat any rival’s Folk' : `beat a rival’s Folk with ${k} Glow or less`, hushSmall: k => `beat everyone’s Folk with ${k} Glow or less`, tire: () => 'a rival’s Folk is tired until after their next turn',
   boost: k => `one of your Folk gets +${k} Glow this turn`, boostAll: k => `your Folk get +${k} Glow this turn`, moth: k => k === 1 ? 'a Little Moth arrives' : `${k} Little Moths arrive`, rescue: () => 'take back the last Folk you lost', again: () => 'take another turn after this one',
+  slip: k => `a rival’s Folk gets −${k} Glow this turn`, pay: k => `you lose ${n(k, 'lantern')}`, turnAll: () => 'turn all your Folk over', ready: () => 'your Folk stop being tired', more: () => 'you can raid once more this turn', tidy: () => 'every rival discards their newest Keepsake',
   longDay: () => 'it becomes day and stays day until your next turn', weakest: () => 'every rival’s weakest Folk is beaten', rewind: () => 'everyone’s Folk go back to their hands',
 };
 const list = e => cap(Object.entries(e).filter(([k]) => DO[k]).map(([k, v]) => DO[k](v)).join(', then ')) + '.';
@@ -152,16 +183,18 @@ export const WORDS = {
   Restless: 'Raiding doesn’t tire it.', Thief: 'You light every lantern it puts out.', Surprise: 'You can also play it in the middle of a raid, on anybody’s turn, if you’re the raider or the one being raided.',
 };
 const word = k => () => [k, ''];
+const lower = e => list(e).replace(/^./, x => x.toLowerCase()), when = (w, e) => `Whenever ${w}, ${lower(e)}`;
 const HALF = {
   guard: word('Guard'), flutter: word('Flutter'), quick: word('Quick'), heavy: word('Heavy'), restless: word('Restless'), thief: word('Thief'),
   arrive: e => ['Arrives', list(e)], sleep: e => ['Falls asleep', list(e)], wake: e => ['Wakes up', list(e)], turn: e => ['Each turn', list(e)], through: e => ['Gets through', list(e)], gone: e => ['Beaten', list(e)],
   aura: k => ['', `Your other Folk have +${k} Glow.`], crowd: k => ['', `+${k} Glow for each other Folk you have.`],
   save: k => ['', `If your last lantern goes out, lose this Folk and light ${k}.`], twice: () => ['', 'You can raid twice a turn.'], mothBright: k => ['', `Your Little Moths have +${k} Glow.`],
+  onLight: e => ['', when('you light lanterns', e)], onFlip: e => ['', when('one of your Folk turns over', e)], onRing: e => ['', when('one of your Alarms goes off', e)], wings: k => ['', `Your other Folk with Flutter have +${k} Glow.`],
 };
 const KEEP = {
-  turn: e => ['Each turn', list(e)], nightfall: e => ['Nightfall', list(e)], onLight: e => ['', `Whenever you light lanterns, ${list(e).toLowerCase()}`], onFlip: e => ['', `Whenever one of your Folk turns over, ${list(e).toLowerCase()}`],
+  turn: e => ['Each turn', list(e)], nightfall: e => ['Nightfall', list(e)], daybreak: e => ['Daybreak', list(e)], onLight: e => ['', when('you light lanterns', e)], onFlip: e => ['', when('one of your Folk turns over', e)], echo: () => ['', 'Your Alarms go off twice.'],
   bright: k => ['', `Your Folk have +${k} Glow.`], nightBright: k => ['', `Your Folk have +${k} Glow while they’re asleep.`], smallBright: k => ['', `Your Folk that cost 2 or less have +${k} Glow. So do Little Moths.`], swift: () => ['', 'All your Folk are Quick.'], shelter: k => ['', `Each raider puts out ${k} lantern fewer in your home.`],
-  dreamy: () => ['', 'Your Folk arrive asleep, and they don’t wake when day breaks.'], onGone: e => ['', `Whenever one of your Folk is beaten, ${list(e).toLowerCase().replace('little moth', 'Little Moth')} Little Moths don’t count.`],
+  dreamy: () => ['', 'Your Folk arrive asleep, and they don’t wake when day breaks.'], onGone: e => ['', `${when('one of your Folk is beaten', e)} Little Moths don’t count.`],
 };
 const half = (o, T) => Object.entries(o).filter(([k]) => T[k]).map(([k, v]) => T[k](v));
 /** { top, dream }: rules text for each side, as [keyword, sentence] pairs. */

@@ -56,7 +56,7 @@ function aims() {
   else if (x.k !== 'folk') { const c = x.k === 'card' ? me().hand[x.i] : me().dr; if (x.k === 'card' ? E.canPlay(G.s, c) : E.powerOk(G.s)) E.targets(G.s, c)?.list.forEach(y => y.id ? o.ids.add(y.id) : o.homes.add(y.i)); }
   return o;
 }
-const ASK = { beat: 'Tap who it beats.', flip: 'Tap a Folk to turn over.', bounce: 'Tap who goes back to hand.', tire: 'Tap who gets tired.', boost: 'Tap who gets it.', drain: 'Tap a rival.' };
+const ASK = { beat: 'Tap who it beats.', flip: 'Tap a Folk to turn over.', bounce: 'Tap who goes back to hand.', tire: 'Tap who gets tired.', boost: 'Tap who gets it.', slip: 'Tap who slips.', drain: 'Tap a rival.' };
 const raidOut = () => G.sel.ids.map(id => me().team.find(f => f.id === id));
 /** The text and buttons under the board: { say, go: [text, action], set, look, all }. */
 function choice() {
@@ -176,7 +176,7 @@ function story(ev) {
     else if (x.k === 'gone') { if (!cur?.lanes?.some(l => l.a.id === x.id || l.b.some(b => b.id === x.id))) say(`${Cap(own(i))} ${nm} is beaten.`); }
     else if (x.k === 'flip') { if (!inSky) say(`${Cap(own(i))} ${nm} ${x.z ? 'falls asleep' : 'wakes up'}.`); }
     else if (x.k === 'hour') { if (!cur?.turn) say(`${Cap(V(i, 'get'))} ${many(x.n, 'hour')} to spend.`); }
-    else if (x.k === 'boost') say(`${Cap(own(i))} ${nm} gets +${x.n} Glow this turn.`); else if (x.k === 'boostAll') say(`All ${own(i)} Folk get +${x.n} Glow this turn.`);
+    else if (x.k === 'boost') say(`${Cap(own(i))} ${nm} gets ${x.n < 0 ? '−' + -x.n : '+' + x.n} Glow this turn.`); else if (x.k === 'ready') say(`${Cap(own(i))} Folk aren’t tired any more.`); else if (x.k === 'tidy') say(`${Cap(own(i))} ${nm} is swept away.`); else if (x.k === 'boostAll') say(`All ${own(i)} Folk get +${x.n} Glow this turn.`);
     else if (x.k === 'moth') say(x.n === 1 ? 'A Little Moth arrives.' : `${x.n} Little Moths arrive.`); else if (x.k === 'rescue') say(`${Cap(V(i, 'take'))} back ${nm}.`);
     else if (x.k === 'hold') say(`<b>It stays day until ${own(i)} next turn.</b>`); else if (x.k === 'saved') say(`<b>${Cap(own(i))} ${nm} saves the last flame!</b>`);
     else if (x.k === 'rewind') say(`${x.n ? `${Cap(own(i))} Folk go back to ${i === G.me ? 'your' : 'their'} hand.` : ''}${x.moths ? ` ${Cap(own(i))} Little Moths are gone.` : ''}`.trim());

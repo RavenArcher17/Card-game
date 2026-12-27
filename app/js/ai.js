@@ -1,11 +1,11 @@
 import * as E from './engine.js';
-const KEEP = { bright: 3, nightBright: 1.6, smallBright: 2, swift: 1.5, shelter: 2, onLight: 2, onFlip: 2, dreamy: 2, onGone: 3 };
+const KEEP = { bright: 3, nightBright: 1.6, smallBright: 2, swift: 1.5, shelter: 2, onLight: 2, onFlip: 2, dreamy: 2, onGone: 3, echo: .5 };
 // Roughly how well player i is doing, measured in cards.
 function side(s, i) {
   const q = s.p[i]; if (q.out) return -40; let v = E.lifeWorth(q.L), hold = 0;
   for (const f of q.team) { v += E.worth(s, i, f); if (s.hold !== null) v += (f.c.w - f.c.d) * .15; }
-  for (const k of q.keep) { for (const x in k.a) v += KEEP[x] || 0; if (k.a.turn) v += E.effectWorth(k.a.turn) * 2; if (k.a.nightfall) v += E.effectWorth(k.a.nightfall); }
-  for (const c of q.al) v += E.effectWorth(c.a) * .85 + (c.a.hushSmall ? 1 : 0);
+  for (const k of q.keep) { for (const x in k.a) v += KEEP[x] || 0; if (k.a.turn) v += E.effectWorth(k.a.turn) * 2; const e = k.a.nightfall || k.a.daybreak; if (e) v += E.effectWorth(e); }
+  for (const c of q.al) v += E.effectWorth(c.a) * (q.keep.some(k => k.a.echo) ? 1.7 : .85) + (c.a.hushSmall ? 1 : 0);
   let tm = 0; for (const c of q.hand) if (c.type === 'time') tm++; else { v += 1.25; if (c.now && c.h <= q.h) hold += .25; }
   const T = q.time.length; v += Math.min(tm, 2) * .6 + Math.min(tm, 5) * .1 + hold; for (let k = 1; k <= T; k++) v += k <= 4 ? 1.9 : k <= 7 ? 1.2 : .3;
   return v;
@@ -30,7 +30,8 @@ const after = (s, a) => { const t = E.clone(s); E.apply(t, a); return quiet(t); 
 function rank(s, r, noise, few, kind = 0) {
   const i = s.cur, now = s.raid ? null : value(s, i); let A = E.actions(s);
   if (few) { const n = {}; A = A.filter(a => !a.tg || (n[a.i ?? 'p'] = (n[a.i ?? 'p'] || 0) + 1) <= 3); }
-  return A.map(a => { let v; if (a.k === 'end') v = now; else { const t = after(s, a); v = value(t, i) - (a.k === 'set' ? .5 : 0) - (a.k === 'raid' && !t.over ? kind * s.p[a.j].hit : 0); } return { a, v: v + r() * noise }; }).sort((x, y) => y.v - x.v);
+  const q = s.p[i], again = q.raided && !E.raidsLeft(q) ? q.team.reduce((t, f) => t + (f.r ? 0 : E.glow(s, i, f)), 0) * .3 : 0; // what a second raid could be worth
+  return A.map(a => { let v; if (a.k === 'end') v = now; else { const t = after(s, a); v = value(t, i) - (a.k === 'set' ? .5 : 0) - (a.k === 'raid' && !t.over ? kind * s.p[a.j].hit : 0) + (a.k === 'play' && q.hand[a.i].a.more ? again : 0); } return { a, v: v + r() * noise }; }).sort((x, y) => y.v - x.v);
 }
 export const greedy = (r, noise = .05, few = false, kind = 0) => s => rank(s, r, noise, few, kind)[0].a;
 // Thinks ahead: shortlists steps, then plays on from each. It never peeks: hidden cards are reshuffled every time.
