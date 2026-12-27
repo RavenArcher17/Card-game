@@ -45,7 +45,7 @@ const fits = c => c.folk ? c.say.length < 42 && plainRules(c).length < 45 : plai
 /** A card face: name and cost, art over the whole card, then the type line and the ability box. Folk have a row for each side.
     size: 'big' shows the rules text, 'sm' only the numbers and marks. night: show the night picture. The border shows rarity. */
 export function card(c, { size = 'sm', moon = false, night = false } = {}) {
-  const big = size === 'big', r = rules(c), line = a => a.map(say).join(' '), long = /\w{11}/.test(c.name) ? 'long xl' : c.name.length > 15 ? 'long' : '', marks = o => ['guard', 'flutter', 'heavy', 'quick', 'thief', 'restless'].filter(k => o[k]).map(k => icon[k]).join('');
+  const big = size === 'big', r = rules(c), line = a => a.map(say).join(' '), long = /\w{11}/.test(c.name) || c.name.length > 17 ? 'long xl' : c.name.length > 15 ? 'long' : '', marks = o => ['guard', 'flutter', 'heavy', 'quick', 'thief', 'restless'].filter(k => o[k]).map(k => icon[k]).join('');
   const row = z => `<div class="row ${z ? 'nt' : 'dy'} ${c.folk && z === night ? 'up' : ''}">${badge(z, z ? c.d : c.w)}<p>${marks(z ? c.z : c.a)}${line(z ? r.dream : r.top) || '<i>No ability</i>'}</p></div>`;
   const say2 = big && fits(c) ? `<p class="flavour">${c.say}</p>` : '';
   const box = !c.folk ? big ? `<p>${line(r.top)}</p>${say2}` : '' : big ? row(false) + row(true) + say2 : `${badge(false, c.w)}<span class="marks">${[...new Set([...marks(c.a).matchAll(/<svg.*?<\/svg>/g), ...marks(c.z).matchAll(/<svg.*?<\/svg>/g)].map(x => x[0]))].slice(0, 2).join('')}</span>${badge(true, c.d)}`;

@@ -9,7 +9,7 @@ export let S = clean(read(KEY));
 function clean(x) { // tolerate old or damaged saves: unknown cards are dropped, never fatal
   const s = { ...blank(), ...(x && typeof x === 'object' ? x : {}) }, num = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
   for (const k of ['coins', 'packs', 'wins', 'games']) s[k] = num(s[k]);
-  s.own = Object.fromEntries(Object.entries(s.own || {}).filter(([k]) => CARD[k]).map(([k, v]) => [k, Math.min(maxCopies(CARD[k]), num(v))]));
+  s.own = Object.fromEntries(Object.entries(s.own || {}).filter(([k]) => CARD[k]).map(([k, v]) => [k, Math.min(CARD[k].r === 't' ? 1 : MAX_COPIES, num(v))]));
   s.moon = Object.fromEntries(Object.entries(s.moon || {}).filter(([k, v]) => CARD[k] && v));
   s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && Array.isArray(d.cards)).map((d, i) => ({ id: String(d.id || 'd' + i), name: String(d.name || 'Deck').slice(0, 24), dreamer: CARD[d.dreamer]?.type === 'dreamer' ? d.dreamer : null, cards: d.cards.filter(c => CARD[c] && CARD[c].type !== 'dreamer') }));
   if (s.v !== 2) convert(s); if (s.rules !== 4) { s.rules = 4; if (s.started) { s.news = 1; s.learned = 0; } } // Time cards, day and night are new: say so once
