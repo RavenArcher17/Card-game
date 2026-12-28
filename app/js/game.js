@@ -244,7 +244,7 @@ async function loop(run, fresh) {
   while (run === alive && G && !G.s.over) {
     const i = G.s.cur; if (G.mode === 'ai' && G.s.p[0].out) break;
     if (G.mode === 'pass') { await flush(run); if (run !== alive) return; if (i !== G.me || fresh) await cover(); if (run !== alive) return; G.busy = false; render(); store(); return; }
-    if (i === G.me) { await flush(run); if (run !== alive) return; G.busy = false; if (G.lesson && !await talk(run)) return; if (run !== alive) return; G.busy = false; render(); store(); if (!G.lesson && !S.tips.hold) { S.tips.hold = 1; save(); toast('Hold any card to read it up close.'); } return; }
+    if (i === G.me) { await flush(run); if (run !== alive) return; G.busy = false; if (G.lesson && !await talk(run)) return; if (run !== alive) return; G.busy = false; render(); store(); if (!G.lesson && !G.s.raid && !S.tips.hold) { S.tips.hold = 1; save(); toast('Hold any card to read it up close.'); } return; }
     G.busy = true; if (G.lesson && !await talk(run)) return; G.busy = true; render(); store(); await wait(G.s.raid ? 250 : 350); if (run !== alive) return;
     const turn = G.s.turn, n = G.s.turns, a = scripted() || G.think(G.s); G.s.ev = []; E.apply(G.s, a); if (!await did(run, false)) return;
     if (G.s.turn !== turn || G.s.turns !== n || G.s.over) await flush(run); if (run !== alive) return; // one report for each rival's turn
