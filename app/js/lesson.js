@@ -10,7 +10,7 @@ const DECKS = [
   { dreamer: 'leap-day-lizard', cards: ['night-bus', Q, 'paper-boy', 'pendulum-twins', Q, 'someone-s-grandad', 'spare-cog', Q, 'early-bird', 'pocket-watchdog', Q, 'cuckoo-courier', 'paper-boy', Q, 'pendulum-twins', 'match-seller', Q, 'overtime-clerk', 'lost-umbrella', Q, 'early-bird', 'pocket-watchdog', Q, 'snooze-button', 'cuckoo-courier', Q, 'pendulum-twins', 'spare-cog', Q, 'paper-boy', 'lost-umbrella', Q] },
 ];
 export function setup() {
-  const s = newGame(DECKS.map(d => ({ dreamer: CARD[d.dreamer], cards: [] })), rng(7), { first: 0, ev: [] });
+  const s = newGame(DECKS.map(d => ({ dreamer: CARD[d.dreamer], cards: [] })), rng(7), { first: 0, ev: [], deal: false });
   s.p.forEach((q, i) => { q.hand = of(HANDS[i]); q.deck = of(DECKS[i].cards); q.dn = q.deck.length; q.time = [CARD[Q]]; q.x = 0; q.h = i ? 0 : 1; }); s.ev = []; return s;
 }
 export const RIVAL = [['time'], ['play', 'match-seller'], ['end'], ['time'], ['play', 'someone-s-grandad'], ['raid', 'match-seller'], ['end'], ['block', 'someone-s-grandad', 'paper-boy']];

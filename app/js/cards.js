@@ -155,6 +155,8 @@ const byFamily = {
     S('c', 'Rooster', 1, { day: 1 }, 'rooster #fff7ec #d8423a', 'No respect for anybody.'),
     S('u', 'Lights Out', 1, { night: 1 }, 'switch #f6f1ea #35606b', 'Last one up gets the switch.'),
     S('c', 'Hot Cocoa', 1, { boost: 3 }, 'teapot #8a5a34 #ffe3c2', 'Two marshmallows. It’s an emergency.'),
+    K('u', 'Deep Pockets', 3, { roomy: 4, daybreak: { draw: 1 } }, 'curtain #8a5a34 #f1c456', 'There’s a sandwich in there somewhere.'),
+    F('u', 'Cloakroom Attendant', 4, 3, 3, { roomy: 3, arrive: { draw: 1 } }, { roomy: 3, guard: 1 }, 'person #e8b48c #7a2f3f flat', 'Never lost a coat. Lost a customer once.'),
     T('b', 'Quiet Hour', {}, 'watch #cfd9ea #4a6fa5', 'Sixty whole minutes, all yours.'),
     T('u', 'High Noon', { day: 1 }, 'sunclock #ffd95a #f28c5b', 'Everybody up. No exceptions.'),
     T('u', 'Witching Hour', { night: 1 }, 'moonclock #b9a4ff #2f2a6b', 'Not suitable for children, or adults.'),
@@ -188,12 +190,14 @@ const HALF = {
   guard: word('Guard'), flutter: word('Flutter'), quick: word('Quick'), heavy: word('Heavy'), restless: word('Restless'), thief: word('Thief'),
   arrive: e => ['Arrives', list(e)], sleep: e => ['Falls asleep', list(e)], wake: e => ['Wakes up', list(e)], turn: e => ['Each turn', list(e)], through: e => ['Gets through', list(e)], gone: e => ['Beaten', list(e)],
   aura: k => ['', `Your other Folk have +${k} Glow.`], crowd: k => ['', `+${k} Glow for each other Folk you have.`],
+  roomy: k => ['', `You can keep ${k} more cards in hand.`],
   save: k => ['', `If your last lantern goes out, lose this Folk and light ${k}.`], twice: () => ['', 'You can raid twice a turn.'], mothBright: k => ['', `Your Little Moths have +${k} Glow.`],
   onLight: e => ['', when('you light lanterns', e)], onFlip: e => ['', when('one of your Folk turns over', e)], onRing: e => ['', when('one of your Alarms goes off', e)], wings: k => ['', `Your other Folk with Flutter have +${k} Glow.`],
 };
 const KEEP = {
   turn: e => ['Each turn', list(e)], nightfall: e => ['Nightfall', list(e)], daybreak: e => ['Daybreak', list(e)], onLight: e => ['', when('you light lanterns', e)], onFlip: e => ['', when('one of your Folk turns over', e)], echo: () => ['', 'Your Alarms go off twice.'],
   bright: k => ['', `Your Folk have +${k} Glow.`], nightBright: k => ['', `Your Folk have +${k} Glow while they’re asleep.`], smallBright: k => ['', `Your Folk that cost 2 or less have +${k} Glow. So do Little Moths.`], swift: () => ['', 'All your Folk are Quick.'], shelter: k => ['', `Each raider puts out ${k} lantern fewer in your home.`],
+  roomy: k => ['', `You can keep ${k} more cards in hand.`],
   dreamy: () => ['', 'Your Folk arrive asleep, and they don’t wake when day breaks.'], onGone: e => ['', `${when('one of your Folk is beaten', e)} Little Moths don’t count.`],
 };
 const half = (o, T) => Object.entries(o).filter(([k]) => T[k]).map(([k, v]) => T[k](v));
@@ -210,19 +214,21 @@ export function rules(c) {
 // ---------- decks and packs ----------
 const pair = names => names.flatMap(x => [x, x]).map(x => { if (!CARD[x]) throw Error('no card ' + x); return x; });
 export const STARTERS = {
-  lamp: { dreamer: 'parade-marshal', cards: pair(['wick-apprentice', 'firefly-jar', 'match-seller', 'candle-twins', 'porch-sitter', 'night-watchman', 'choir-of-bulbs', 'bonfire-aunt', 'lighthouse-keeper', 'rise-and-shine', 'toast-owl', 'hush-now']) },
-  sleep: { dreamer: 'snoring-moon', cards: pair(['pillow-thief', 'snail-in-slippers', 'yawning-cat', 'barefoot-baker', 'stairwell-ghost', 'moonlit-barber', 'quilt-giant', 'whale-in-the-attic', 'lullaby', 'counting-sheep', 'lights-out', 'lost-umbrella']) },
-  clock: { dreamer: 'grandmother-clock', cards: pair(['spare-cog', 'second-hand', 'cuckoo-courier', 'early-bird', 'pocket-watchdog', 'snooze-button', 'pendulum-twins', 'overtime-clerk', 'midnight-tailor', 'daylight-saving', 'egg-timer', 'overwound']) },
-  moth: { dreamer: 'moth-mother', cards: pair(['curtain-crowd', 'sock-nibbler', 'coat-closet-moth', 'lost-umbrella', 'lamp-dancer', 'silk-cousins', 'sweater-critic', 'nap-committee', 'cloud-of-wings', 'sticky-fingers', 'moth-eaten-map', 'hush-now']) },
+  lamp: { dreamer: 'parade-marshal', cards: pair(['wick-apprentice', 'firefly-jar', 'match-seller', 'candle-twins', 'porch-sitter', 'night-watchman', 'choir-of-bulbs', 'bonfire-aunt', 'lighthouse-keeper', 'rise-and-shine', 'toast-owl', 'hush-now', 'paper-boy', 'hot-cocoa', 'someone-s-grandad']) },
+  sleep: { dreamer: 'snoring-moon', cards: pair(['pillow-thief', 'snail-in-slippers', 'yawning-cat', 'barefoot-baker', 'stairwell-ghost', 'moonlit-barber', 'quilt-giant', 'whale-in-the-attic', 'lullaby', 'counting-sheep', 'lights-out', 'lost-umbrella', 'night-mare', 'someone-s-grandad', 'paper-boy']) },
+  clock: { dreamer: 'grandmother-clock', cards: pair(['spare-cog', 'second-hand', 'cuckoo-courier', 'early-bird', 'pocket-watchdog', 'snooze-button', 'pendulum-twins', 'overtime-clerk', 'midnight-tailor', 'daylight-saving', 'egg-timer', 'overwound', 'wind-up-rhino', 'bell-ringer', 'someone-s-grandad']) },
+  moth: { dreamer: 'moth-mother', cards: pair(['curtain-crowd', 'sock-nibbler', 'coat-closet-moth', 'lost-umbrella', 'lamp-dancer', 'silk-cousins', 'sweater-critic', 'nap-committee', 'cloud-of-wings', 'sticky-fingers', 'moth-eaten-map', 'hush-now', 'button-borrower', 'sweet-tooth', 'moth-ball']) },
 };
-export const DECK_SIZE = 24, HOURS = 16, MAX_COPIES = 2, MAX_FAMILIES = 2, TALE_ODDS = 8; // you choose 24 cards, and 16 Quiet Hours are added free
+for (const k in STARTERS) STARTERS[k].hours = 20;
+export const DECK_SIZE = 50, HOURS = 20, FEW = 16, MANY = 22, MAX_COPIES = 2, MAX_FAMILIES = 2, TALE_ODDS = 8; // 50 cards in all. Quiet Hours are free, and you choose how many of the 50 they are: HOURS to start with, FEW to MANY suits most decks
+export const DUEL_HOURS = 16; // pack duels are smaller: two packs and these make 40
 export const maxCopies = c => c.type === 'dreamer' || c.r === 't' ? 1 : MAX_COPIES;
-/** Problems with a deck { dreamer, cards }, as sentences. Empty means it's legal. */
-export function deckIssues({ dreamer, cards }) {
+/** Problems with a deck { dreamer, cards, hours }, as sentences. Empty means it's legal. */
+export function deckIssues({ dreamer, cards, hours = HOURS }) {
   const out = [], cnt = {}, fam = new Set();
   for (const id of cards) { cnt[id] = (cnt[id] || 0) + 1; if (CARD[id].fam !== 'any') fam.add(CARD[id].fam); }
   if (CARD[dreamer]?.type !== 'dreamer') out.push('Choose a Dreamer.'); else fam.add(CARD[dreamer].fam);
-  if (cards.length !== DECK_SIZE) out.push(cards.length < DECK_SIZE ? `Add ${DECK_SIZE - cards.length} more.` : `Remove ${cards.length - DECK_SIZE}.`);
+  const all = cards.length + hours; if (all !== DECK_SIZE) out.push(all < DECK_SIZE ? `Add ${DECK_SIZE - all} more.` : `Remove ${all - DECK_SIZE}.`);
   if (fam.size > MAX_FAMILIES) out.push('Use at most two families, counting your Dreamer’s.');
   if (Object.values(cnt).some(v => v > MAX_COPIES)) out.push('At most two of each card.');
   if (Object.keys(cnt).some(id => CARD[id].r === 't' && cnt[id] > 1)) out.push('Only one of each Tall Tale.');

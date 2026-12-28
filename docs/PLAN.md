@@ -1,6 +1,6 @@
 # LULL (working title): game plan
 
-**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 114 cards
+**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 116 cards
 and 8 Dreamers, for 2 to 4 players. Decided so far: it should feel like a full trading card game, with big turns,
 growing power, blockers and surprises; sets can have different art and themes; packs in the app cost in-game
 coins only, never money; the phone version comes first, and every card must stay playable on paper.
@@ -17,31 +17,34 @@ coins only, never money; the phone version comes first, and every card must stay
 
 ## 2. How to play
 
-**You need:** a Dreamer and 24 cards of your choice (two copies at most; two families at most, counting the
-Dreamer's, plus Neutral), and 16 free Quiet Hours. That makes a 40-card deck.
+**You need:** a Dreamer and a deck of 50 cards. You choose how many of the 50 are Quiet Hours (free Time cards); 16 to 22
+suits most decks. Of everything else, two copies at most and two families at most, counting the Dreamer's, plus Neutral.
 
-**Setup:** 20 lanterns each with two players, 25 with three, 30 with four. Draw six cards; you need two to four Time
-cards among them, so swap until you have that. It starts by day.
+**Setup:** 20 lanterns each with two players, 25 with three, 30 with four. Everyone shuffles and draws six cards. In turn
+order, anyone who doesn't like their hand can shuffle it back in and draw a new one with one card fewer, as often as they
+like. It starts by day.
 
-Everyone always has the same lanterns, so nobody starts as the obvious target. Later players get a head start instead:
+Everyone always has the same lanterns and the same number of cards. The first player doesn't draw on their first turn.
+The others catch up with extra hours to spend on their first turn:
 
-| Turn order | Head start |
-|---|---|
-| First | None, and no draw on their first turn |
-| Second | One extra card, and an extra hour on their first turn |
-| Third | The same, and a Quiet Hour from their deck already in play |
-| Fourth | The same as third, but two extra hours on their first turn |
+| Players | Second | Third | Fourth |
+|---|---|---|---|
+| Two | 1 extra hour | | |
+| Three or four | 2 | 4 | 6 |
 
 **Winning:** put out everyone else's lanterns. At 0 you're out. The last one glowing wins.
 
 **Your turn:**
 
-1. All your Folk are ready, your hours come back (one for each Time card), and you draw two. Nine in hand at most.
-2. Once a turn, add an hour: play a Time card, or put any card face down as one.
+1. All your Folk are ready, your hours come back (one for each Time card), and you draw two.
+2. Once a turn, add an hour: play a Time card, or put any other card face down as one. A face-down card
+   doesn't give its hour until your next turn, so real Time cards are worth having.
 3. Play as many cards as you have hours for. Up to eight Folk and three Keepsakes.
 4. Once a turn, raid one rival with any number of ready Folk. New Folk wait until your next turn. You can keep
    playing cards afterwards.
 5. Once a turn, use your Dreamer.
+6. When your turn ends, choose cards to discard until you have nine. There's no limit during the turn, and Deep Pockets and
+   the Cloakroom Attendant let you keep more.
 
 Unspent hours stay with you for Surprises on other people's turns.
 
@@ -111,13 +114,32 @@ The normal computer player, using these rules (`sim/check.sh` repeats it in unde
 
 | Question | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Wins by seat (fair share) | 53, 47 (50) | 34, 30, 36 (33) | 28, 25, 26, 21 (25) |
+| Wins by seat (fair share) | 53, 48 (50) | 34, 37, 29 (33) | 26, 29, 21, 24 (25) |
 | Rounds in a typical game | 9 | 10 | 12 |
 | First player out, on average | round 9 | round 8 | round 8 |
-| Leader after round 3 goes on to win | 61% | 39% | 32% |
-| Leader after round 5 goes on to win | 69% | 45% | 39% |
-| Starter decks: Lamp, Sleep, Clock, Moth | 53, 48, 55, 44 | 32, 35, 32, 34 | 28, 22, 22, 27 |
-| Random one-family decks, same order | 34, 50, 53, 63 | 36, 34, 31, 32 | 34, 27, 20, 19 |
+| Leader after round 3 goes on to win | 60% | 34% | 25% |
+| Leader after round 5 goes on to win | 65% | 36% | 35% |
+| Games where somebody's deck runs out | under 1% | 2% | 9% |
+| Turns that end with a discard | under 1% | 2% | 5% |
+| Starter decks: Lamp, Sleep, Clock, Moth | 54, 45, 44, 57 | 28, 31, 40, 35 | 20, 27, 28, 25 |
+| Random one-family decks, same order | 21, 54, 57, 67 | not measured | 31, 37, 22, 10 |
+
+**How the starting rules were chosen.** Without any help, the first player won 62% of two-player games and 34% of
+four-player games, even without drawing on their first turn. Extra hours on the first turn even that out without giving anyone
+more cards. With the hard computer player, who plays best, going first still wins about 55% of two-player games. Two
+extra hours for the second player was too much: they won 59%.
+
+**How many Time cards?** Random decks that differed only in this, two players:
+
+| Time cards out of 50 | 10 | 14 | 18 | 22 | 26 |
+|---|---|---|---|---|---|
+| Wins | 49% | 55% | 54% | 51% | 40% |
+
+A card put face down as an hour used to count straight away. That made it as good as a real Time card, so there was no
+reason to put many in a deck. Now it counts from the next turn.
+
+**Why 50 cards?** With 40, a deck ran out in about 40% of four-player games. With 60, players need 36 different-enough
+cards before they can build anything.
 
 With two players, the normal AI beats random play and the easy AI nearly every time, and the hard AI beats the normal
 one about 90% of the time.
@@ -140,7 +162,7 @@ With four players it's the other way round. The starter decks don't have this pr
 
 ## 5. Sets, packs and collecting
 
-- **Two packs make a deck.** Packs hold 12 cards: 7 common, 3 uncommon, 1 rare (a Tall Tale instead, one time in eight), 1 shiny. Each has at
+- **Two packs and 16 Quiet Hours make a 40-card deck** for a quick pack duel. Packs hold 12 cards: 7 common, 3 uncommon, 1 rare (a Tall Tale instead, one time in eight), 1 shiny. Each has at
   least four cheap cards and seven Folk, so friends can open two packs each and play.
 - **Rarity means stranger, not stronger**, and shiny cards only look different. A card you own can be made shiny for three times its price in coins.
 - **Tall Tales** are the top rarity: two for each family, and one copy of each at most in a deck. Each bends one rule.

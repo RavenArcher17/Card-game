@@ -210,6 +210,9 @@ CARDS = {
     'rooster': "A furious magnificent white rooster with a red comb crowing at the top of its lungs on a chimney, sound waves rattling the roof tiles, the sun just rising.",
     'lights-out': "A giant old-fashioned brass wall switch with one big lever, taller than a door, fixed to a brick wall, and a small person in striped pyjamas hanging from the lever and pulling it down, the windows of the town behind going dark one by one.",
     'hot-cocoa': "A steaming brown mug of hot cocoa with two marshmallows that have tiny relaxed faces, bathing as in a hot spring, snow outside the window.",
+    'deep-pockets': "An enormous old patchwork overcoat hanging on a brass hook, its many deep pockets bulging and overflowing with rolled letters, keys, spoons, a small lantern, a sleeping mouse and glowing trinkets.",
+    'cloakroom-attendant': ("A small cheerful elderly attendant in a burgundy uniform almost buried behind a counter under a mountain of coats, hats and umbrellas, holding up a brass ticket, warm lamplight.",
+        "The same small elderly attendant in a burgundy uniform fast asleep curled up inside a mountain of coats and hats, tickets drifting around like moths, soft moonlight."),
     # Time cards
     'quiet-hour': "A silver pocket watch resting on still dark water that reflects a sky full of stars, soft blue mist, perfectly calm.",
     'high-noon': "A grand town square clock tower at exactly midday, the blazing sun directly behind the clock face, strong golden rays, pigeons flying up.",

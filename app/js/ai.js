@@ -6,7 +6,7 @@ function side(s, i) {
   for (const f of q.team) { v += E.worth(s, i, f); if (s.hold !== null) v += (f.c.w - f.c.d) * .15; }
   for (const k of q.keep) { for (const x in k.a) v += KEEP[x] || 0; if (k.a.turn) v += E.effectWorth(k.a.turn) * 2; const e = k.a.nightfall || k.a.daybreak; if (e) v += E.effectWorth(e); }
   for (const c of q.al) v += E.effectWorth(c.a) * (q.keep.some(k => k.a.echo) ? 1.7 : .85) + (c.a.hushSmall ? 1 : 0);
-  let tm = 0; for (const c of q.hand) if (c.type === 'time') tm++; else { v += 1.25; if (c.now && c.h <= q.h) hold += .25; }
+  let tm = 0; v -= Math.max(0, q.hand.length - E.limit(s, i)) * .9; for (const c of q.hand) if (c.type === 'time') tm++; else { v += 1.25; if (c.now && c.h <= q.h) hold += .25; }
   const T = q.time.length; v += Math.min(tm, 2) * .6 + Math.min(tm, 5) * .1 + hold; for (let k = 1; k <= T; k++) v += k <= 4 ? 1.9 : k <= 7 ? 1.2 : .3;
   return v;
 }
@@ -22,12 +22,24 @@ function value(s, i) {
   const d = danger(s, i), L = s.p[i].L;
   return side(s, i) - .5 * m - .5 * t / n - (E.lifeWorth(L) - E.lifeWorth(L - d)) * .4;
 }
+const COUNTS = c => c.type === 'time';
+/** Keep this first hand? A good one has a few hours in it and something cheap to do with them. */
+export function opening(s) {
+  const h = s.p[s.cur].hand, n = h.length, t = h.filter(COUNTS).length, soon = h.filter(c => !COUNTS(c) && c.h <= 3).length;
+  return { k: n > 4 && (t < 1 || t > n - 2 || !soon) ? 'swap' : 'keep' };
+}
+/** What to let go of: hours it no longer needs, then whatever is hardest to use. */
+function discard(s, r, noise) {
+  const q = s.p[s.cur], T = q.time.length, tm = q.hand.filter(COUNTS).length, v = q.hand.map((c, i) => ({ i, v: (COUNTS(c) ? (tm > 2 || T > 7 ? 0 : 3) : 2 - Math.max(0, c.h - T - 1) * .5 + (c.folk ? .3 : 0) + c.h * .1 - q.hand.filter(x => x.id === c.id).length * .1) + r() * Math.min(noise, 2) }));
+  return { k: 'drop', i: v.sort((a, b) => a.v - b.v)[0].i };
+}
 export const random = r => s => { const a = E.actions(s); if (r() < .5) { const b = a.filter(x => x.k !== 'end'); if (b.length) return b[(r() * b.length) | 0]; } return a[(r() * a.length) | 0]; };
 const quiet = t => { while (t.raid && !t.over) E.apply(t, t.raid.step === 'block' ? { k: 'block', b: E.autoBlock(t) } : { k: 'pass' }); return t; }; // expects sensible blocks and no Surprises
 const after = (s, a) => { const t = E.clone(s); E.apply(t, a); return quiet(t); };
 /** kind: how much this player minds piling on to somebody who has already been raided since their last turn.
     Best next step by looking at the table after each one. Ending the turn is judged by the table as it is now. */
 function rank(s, r, noise, few, kind = 0) {
+  if (s.deal || s.drop) return [{ a: s.deal ? opening(s) : discard(s, r, noise), v: 0 }];
   const i = s.cur, now = s.raid ? null : value(s, i); let A = E.actions(s);
   if (few) { const n = {}; A = A.filter(a => !a.tg || (n[a.i ?? 'p'] = (n[a.i ?? 'p'] || 0) + 1) <= 3); }
   const q = s.p[i], again = q.raided && !E.raidsLeft(q) ? q.team.reduce((t, f) => t + (f.r ? 0 : E.glow(s, i, f)), 0) * .3 : 0; // what a second raid could be worth

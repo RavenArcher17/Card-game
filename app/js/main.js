@@ -1,24 +1,25 @@
 // Every screen apart from the match itself.
-import { CARDS, CARD, DREAMERS, FAMILIES, RARITY, STARTERS, WORDS, DECK_SIZE, HOURS, TALE_ODDS, deckIssues, openPack } from './cards.js';
+import { CARDS, CARD, DREAMERS, FAMILIES, RARITY, STARTERS, WORDS, DECK_SIZE, HOURS, DUEL_HOURS, FEW, MANY, TALE_ODDS, deckIssues, openPack } from './cards.js';
 import { LEVELS } from './ai.js';
 import { S, save, owned, maxOf, mainFam, chooseStarter, buyPack, buyCard, shine, shineCost, takeGift, progress, exportCode, importCode, loadGame, saveGame, PACK_PRICE, LOSS_COINS } from './store.js';
 import { $, $$, card, back, esc, hrs, icon, ruleHTML, sheet, toast, showCard, label } from './ui.js';
 import { art } from './art.js';
 import * as Game from './game.js';
+import { EXTRA } from './engine.js';
 
 const app = $('#app'), FAMS = ['lamp', 'sleep', 'clock', 'moth'];
 const view = (html, cls = '') => { app.innerHTML = `<main class="page ${cls}">${html}</main>`; scrollTo(0, 0); };
 const top = (t, to = 'home', coins = true) => `<header class="bar"><button class="sq" data-go="${to}" aria-label="Back">${icon.back}</button><h1>${t}</h1>${coins ? `<span class="coins">${icon.coin}<b>${S.coins}</b></span>` : ''}</header>`;
 const face = (fam, z) => art(CARD[{ lamp: 'choir-of-bulbs', sleep: 'yawning-cat', clock: 'snooze-button', moth: 'lamp-dancer', any: 'night-bus' }[fam]], z);
 const isMoon = id => !!S.moon[id];
-const real = d => ({ dreamer: { ...CARD[d.dreamer], moon: isMoon(d.dreamer) }, cards: d.cards.map(id => ({ ...CARD[id], moon: isMoon(id) })) });
+const real = d => ({ dreamer: { ...CARD[d.dreamer], moon: isMoon(d.dreamer) }, cards: d.cards.map(id => ({ ...CARD[id], moon: isMoon(id) })), hours: d.hours });
 let picks = {}; // chosen decks
 let last = null; // how to start the same kind of game again
 
 const go = {
   home() {
     if (!S.started) return go.welcome();
-    const g = loadGame(), [a, b] = progress(); if (S.news) setTimeout(whatsNew, 50);
+    const g = loadGame(), [a, b] = progress(); if (S.news) setTimeout(S.news === 2 ? newRules : whatsNew, 50);
     view(`<section class="hero"><span class="coins">${icon.coin}<b>${S.coins}</b></span>${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section>
       <section class="menu">${Game.valid(g) ? '<button class="go" data-go="resume">Continue your game</button>' : ''}${S.learned ? '' : `<button class="${Game.valid(g) ? '' : 'go'}" data-go="learn">Learn to play<small>A guided first game. Earn 50 coins</small></button>`}<button class="${Game.valid(g) || !S.learned ? '' : 'go'}" data-go="play">Play</button>
       <div class="two"><button data-go="pass">Pass and play<small>2 to 4 players, one phone</small></button><button data-go="duel">Pack duel<small>Open two packs and play</small></button></div>
@@ -32,7 +33,7 @@ const go = {
   learn() { last = null; Game.lesson(exit); },
   play() { setup('ai'); }, pass() { setup('pass'); },
   duel() {
-    view(`${top('Pack duel')}<section class="pad"><p>Everyone opens two packs and plays with whatever is inside. It’s free, any families go together, and the packs are just for this game.</p>${rivals()}${levels()}<button class="go wide" data-duel="1">Open the packs</button></section>`);
+    view(`${top('Pack duel')}<section class="pad"><p>Everyone opens two packs and plays with whatever is inside, plus ${DUEL_HOURS} Quiet Hours. It’s free, any families go together, and the packs are just for this game.</p>${rivals()}${levels()}<button class="go wide" data-duel="1">Open the packs</button></section>`);
   },
   packs() {
     const can = S.packs > 0 || S.coins >= PACK_PRICE;
@@ -59,6 +60,8 @@ const go = {
   },
   resume() { const g = loadGame(); if (!Game.valid(g)) return go.home(); last = null; Game.resume(g, exit); },
 };
+async function newRules() { S.news = 0; save();
+  if (await sheet(`<h2>Some rules have changed</h2><ul class="log"><li><b>Bigger decks.</b> A deck is now ${DECK_SIZE} cards, and you choose how many of them are Time cards. We finished your ready decks for you with six cards, yours to keep.</li><li><b>Swap your first hand.</b> Don’t like it? Draw a new one with one card fewer.</li><li><b>Going first.</b> The first player still doesn’t draw on their first turn. Nobody else gets an extra card now, just some extra hours on their first turn.</li><li><b>Nine cards.</b> You can draw as many as you like in your turn, then choose what to discard when it ends.</li><li><b>Any card can still be an hour,</b> but face down it starts counting on your next turn.</li></ul><button class="go" data-v="x">OK</button><button class="ghost" data-v="cards">See my decks</button>`, { cls: 'mid' }) === 'cards') go.cards(); }
 async function whatsNew() { S.news = 0; save();
   if (await sheet(`<h2>Lull plays differently now</h2><p>The clock is gone. You build up <b>Time cards</b> instead, and spend their hours on as many cards as you like each turn.</p><p>Day turns to night and everybody’s Folk turn over. Raids put lanterns out for good, and <b>Surprise</b> cards can turn a fight around.</p><p>Your cards, coins and decks are all still here. Some cards do new things.</p><button class="go" data-v="learn">Show me how it works</button><button class="ghost" data-v="x">Later</button>`, { cls: 'mid' }) === 'learn') go.learn(); }
 const hero = () => `<div class="sky">${art({ fam: 'sleep', folk: true, art: 'moon #f6eec2 #c9b26b' }, true)}</div><div class="fan">${['yawning-cat', 'moth-mother', 'bonfire-aunt'].map(id => card(CARD[id])).join('')}</div>`;
@@ -83,7 +86,7 @@ function setup(mode) {
   $$('[data-seat]').forEach(x => x.onchange = () => seat[x.dataset.seat] = x.value);
 }
 /** Computer rivals: a different family each, named after their Dreamer. */
-const foes = (n, mine) => { const f = FAMS.slice().sort(() => Math.random() - .5).sort((a, b) => (a === mine) - (b === mine)).slice(0, n); return f.map(k => { const two = DREAMERS.filter(d => d.fam === k); return { dreamer: two[(Math.random() * 2) | 0], cards: STARTERS[k].cards.map(i => Math.random() < .12 ? { ...CARD[i], moon: true } : CARD[i]) }; }); }; // rivals own a few shiny cards too
+const foes = (n, mine) => { const f = FAMS.slice().sort(() => Math.random() - .5).sort((a, b) => (a === mine) - (b === mine)).slice(0, n); return f.map(k => { const two = DREAMERS.filter(d => d.fam === k); return { dreamer: two[(Math.random() * 2) | 0], cards: STARTERS[k].cards.map(i => Math.random() < .12 ? { ...CARD[i], moon: true } : CARD[i]), hours: STARTERS[k].hours }; }); }; // rivals own a few shiny cards too
 function begin(mode) {
   const get = id => allDecks().find(d => d.id === id);
   if (mode === 'ai') { const d = get(picks.a), n = S.rivals; if (d.mine) S.active = d.id; save(); last = () => { const F = foes(n, mainFam(d.cards)); Game.start({ decks: [real(d), ...F], mode, level: S.level, names: ['You', ...F.map(x => x.dreamer.name)] }, exit); }; }
@@ -91,7 +94,7 @@ function begin(mode) {
   last();
 }
 function duel() {
-  const n = S.rivals; last = () => { const two = () => [...openPack(Math.random), ...openPack(Math.random)], D = DREAMERS.slice().sort(() => Math.random() - .5), m = two(), full = (p, i) => ({ dreamer: D[i], cards: p.map(x => ({ ...CARD[x.id], moon: x.moonlit })) });
+  const n = S.rivals; last = () => { const two = () => [...openPack(Math.random), ...openPack(Math.random)], D = DREAMERS.slice().sort(() => Math.random() - .5), m = two(), full = (p, i) => ({ dreamer: D[i], cards: p.map(x => ({ ...CARD[x.id], moon: x.moonlit })), hours: DUEL_HOURS });
     reveal(m.map(x => ({ ...x, back: 0 })), null, () => Game.start({ decks: [full(m, 0), ...[...Array(n)].map((_, i) => full(two(), i + 1))], mode: 'ai', level: S.level, names: ['You', ...D.slice(1, n + 1).map(d => d.name)], kind: 'duel' }, exit)); };
   last();
 }
@@ -123,29 +126,29 @@ async function look(id) {
 }
 let D = null;
 function edit(id) {
-  if (id === 'new') { D = { id: 'd' + Date.now(), name: 'Deck ' + (S.decks.length + 1), dreamer: DREAMERS.find(d => owned(d.id))?.id || null, cards: [] }; S.decks.push(D); save(); } else D = S.decks.find(d => d.id === id);
+  if (id === 'new') { D = { id: 'd' + Date.now(), name: 'Deck ' + (S.decks.length + 1), dreamer: DREAMERS.find(d => owned(d.id))?.id || null, cards: [], hours: HOURS }; S.decks.push(D); save(); } else D = S.decks.find(d => d.id === id);
   if (D) builder();
 }
 function builder(keep) {
-  const y = scrollY, sx = $('.tabs')?.scrollLeft || 0, cnt = id => D.cards.filter(x => x === id).length, iss = deckIssues(D), curve = [1, 2, 3, 4, 5, 6, 7].map(h => D.cards.filter(i => CARD[i].h === h).length), mx = Math.max(4, ...curve);
+  const y = scrollY, sx = $('.tabs')?.scrollLeft || 0, cnt = id => D.cards.filter(x => x === id).length, iss = deckIssues(D), curve = [1, 2, 3, 4, 5, 6, 7].map(h => D.cards.filter(i => CARD[i].h === h).length), mx = Math.max(4, ...curve), all = D.cards.length + D.hours, full = all >= DECK_SIZE, sp = D.cards.filter(i => CARD[i].type === 'time').length, T = D.hours + sp;
   const list = shown(false).filter(c => owned(c.id));
   view(`${top('Edit deck', 'cards', false)}<section class="pad build"><label for="dname">Name</label><input id="dname" maxlength="24" value="${esc(D.name)}">
-    <div class="sum"><div><b class="big">${D.cards.length}<i>/${DECK_SIZE}</i></b><p>${iss.join(' ') || 'Ready to play.'}</p></div><div class="curve" role="img" aria-label="Cards by hours: ${curve.map((n, i) => `${i + 1}h ${n}`).join(', ')}">${curve.map((n, i) => `<span><u style="height:${n / mx * 100}%"></u>${i + 1}h</span>`).join('')}</div></div>
-    <div class="two"><button data-b="fill" ${D.cards.length >= DECK_SIZE ? 'disabled' : ''}>Fill it for me</button><button data-b="del">Delete deck</button></div><p class="free">${HOURS} Quiet Hours are added for free, so you’ll play with ${DECK_SIZE + HOURS} cards.</p><h2>Dreamer</h2><div class="dreamers">${DREAMERS.filter(d => owned(d.id)).map(d => `<button data-dreamer="${d.id}" aria-pressed="${D.dreamer === d.id}" aria-label="${esc(label(d))}">${card(d)}</button>`).join('')}</div><p>${D.dreamer ? `<b>${CARD[D.dreamer].name}.</b> ${ruleHTML(CARD[D.dreamer])}` : 'Every deck needs a leader.'}</p><h2>Cards</h2>${tabs()}
-    <div class="grid">${list.map(c => { const n = cnt(c.id); return `<div class="cell ${n ? 'in' : ''}"><button data-peek="${c.id}" aria-label="${esc(label(c))}">${card(c, { moon: isMoon(c.id) })}</button><div class="step"><button data-b="less" data-id="${c.id}" ${n ? '' : 'disabled'} aria-label="Remove ${c.name}">−</button><b>${n}/${owned(c.id)}</b><button data-b="more" data-id="${c.id}" ${n >= owned(c.id) || D.cards.length >= DECK_SIZE ? 'disabled' : ''} aria-label="Add ${c.name}">+</button></div></div>`; }).join('') || '<p>You don’t have any of these yet.</p>'}</div></section>`);
+    <div class="sum"><div><b class="big">${all}<i>/${DECK_SIZE}</i></b><p>${iss.join(' ') || 'Ready to play.'}</p></div><div class="curve" role="img" aria-label="Cards by hours: ${curve.map((n, i) => `${i + 1}h ${n}`).join(', ')}">${curve.map((n, i) => `<span><u style="height:${n / mx * 100}%"></u>${i + 1}h</span>`).join('')}</div></div>
+    <div class="two"><button data-b="fill" ${full ? 'disabled' : ''}>Fill it for me</button><button data-b="del">Delete deck</button></div><h2>Time cards</h2><div class="hrs"><span class="mini">${card(CARD['quiet-hour'])}</span><div><p><b>Quiet Hours</b> are free. Choose how many go in your ${DECK_SIZE}.</p><div class="step"><button data-b="hless" ${D.hours ? '' : 'disabled'} aria-label="One Quiet Hour fewer">−</button><b>${D.hours}</b><button data-b="hmore" ${full ? 'disabled' : ''} aria-label="One more Quiet Hour">+</button></div></div></div><p class="free ${T < FEW || T > MANY ? 'odd' : ''}">${sp ? `${T} Time cards with your other ${sp}. ` : ''}${T < FEW ? `Risky. With so few, you’ll often be stuck for hours. Most decks want ${FEW} to ${MANY}.` : T > MANY ? `That’s a lot. You may run out of things to do with them. Most decks want ${FEW} to ${MANY}.` : `Most decks want ${FEW} to ${MANY}. Fewer if your cards are cheap, more if they’re big.`}</p><h2>Dreamer</h2><div class="dreamers">${DREAMERS.filter(d => owned(d.id)).map(d => `<button data-dreamer="${d.id}" aria-pressed="${D.dreamer === d.id}" aria-label="${esc(label(d))}">${card(d)}</button>`).join('')}</div><p>${D.dreamer ? `<b>${CARD[D.dreamer].name}.</b> ${ruleHTML(CARD[D.dreamer])}` : 'Every deck needs a leader.'}</p><h2>Cards</h2>${tabs()}
+    <div class="grid">${list.map(c => { const n = cnt(c.id); return `<div class="cell ${n ? 'in' : ''}"><button data-peek="${c.id}" aria-label="${esc(label(c))}">${card(c, { moon: isMoon(c.id) })}</button><div class="step"><button data-b="less" data-id="${c.id}" ${n ? '' : 'disabled'} aria-label="Remove ${c.name}">−</button><b>${n}/${owned(c.id)}</b><button data-b="more" data-id="${c.id}" ${n >= owned(c.id) || full ? 'disabled' : ''} aria-label="Add ${c.name}">+</button></div></div>`; }).join('') || '<p>You don’t have any of these yet.</p>'}</div></section>`);
   if (keep) { scrollTo(0, y); $('.tabs').scrollLeft = sx; }
   $('#dname').oninput = e => { D.name = e.target.value.trim() || 'Deck'; save(); };
 }
 async function build(b, id) {
-  if (b === 'more') D.cards.push(id); if (b === 'less') D.cards.splice(D.cards.indexOf(id), 1);
+  if (b === 'more') D.cards.push(id); if (b === 'less') D.cards.splice(D.cards.indexOf(id), 1); if (b === 'hmore') D.hours++; if (b === 'hless') D.hours--;
   if (b === 'del') { if (await sheet(`<h2>Delete ${esc(D.name)}?</h2><p>You keep all the cards.</p><button class="go" data-v="y">Delete deck</button><button class="ghost" data-v="n">Keep it</button>`, { cls: 'mid' }) !== 'y') return; S.decks = S.decks.filter(d => d !== D); save(); return collection(); }
   if (b === 'fill') { // the two families you're using (or own most of), spread across the hours
     const own = {}; for (const c of CARDS) if (c.fam !== 'any') own[c.fam] = (own[c.fam] || 0) + owned(c.id);
     const used = [...new Set([...(D.dreamer ? [D.dreamer] : []), ...D.cards].map(i => CARD[i].fam).filter(f => f !== 'any'))]; for (const f of Object.keys(own).sort((a, b) => own[b] - own[a])) if (used.length < 2 && !used.includes(f)) used.push(f);
-    const want = { 1: 4, 2: 6, 3: 5, 4: 4, 5: 2, 6: 2, 7: 1 };
-    while (D.cards.length < DECK_SIZE) { const n = h => D.cards.filter(i => CARD[i].h === h).length, pool = CARDS.filter(c => c.type !== 'time' && (c.fam === 'any' || used.includes(c.fam)) && D.cards.filter(i => i === c.id).length < owned(c.id)); if (!pool.length) break;
+    const want = { 1: 5, 2: 8, 3: 6, 4: 5, 5: 3, 6: 2, 7: 1 };
+    while (D.cards.length + D.hours < DECK_SIZE) { const n = h => D.cards.filter(i => CARD[i].h === h).length, pool = CARDS.filter(c => c.type !== 'time' && (c.fam === 'any' || used.includes(c.fam)) && D.cards.filter(i => i === c.id).length < owned(c.id)); if (!pool.length) break;
       pool.sort((a, b) => (want[b.h] - n(b.h)) / want[b.h] - (want[a.h] - n(a.h)) / want[a.h] || (a.fam !== used[0]) - (b.fam !== used[0])); D.cards.push(pool[0].id); }
-    if (D.cards.length < DECK_SIZE) toast('You need a few more cards to fill it. Open some packs.');
+    if (D.cards.length + D.hours < DECK_SIZE) toast('You need a few more cards to fill it. Open some packs.');
   }
   save(); builder(true);
 }
@@ -153,16 +156,17 @@ async function build(b, id) {
 // ---------- rules ----------
 const rulesHTML = () => `<h3>The goal</h3><p>Everyone starts with 20 lanterns, or 25 each with three players and 30 with four. Raid your rivals to put theirs out. If all your lanterns are out, you’re out of the game. <b>The last one still glowing wins.</b></p>
   <div class="demo">${card(CARD['stairwell-ghost'], { size: 'big' })}<p><b>Folk</b> have a day side and a night side. The number is their <b>Glow</b>, how strong they are. The <b>sun</b> row counts by day and the <b>moon</b> row counts at night. The clock shows the cost in <b>hours</b>.</p></div>
-  <h3>Your turn</h3><dl><dt>1. Get ready</dt><dd>All your Folk are ready again, your hours come back, and you draw two cards. You can hold nine. After that, cards you draw go to your discards.</dd><dt>2. Add an hour</dt><dd>Once a turn, play a Time card. If you don’t have one, or don’t need a card, you can put any card face down as an hour instead.</dd><dt>3. Play cards</dt><dd>Play as many as you have hours for. You get one hour a turn from each Time card. You can have eight Folk and three Keepsakes.</dd><dt>4. Raid</dt><dd>Once a turn, send any number of ready Folk to one rival. New Folk have to wait until your next turn. You can play more cards afterwards.</dd><dt>5. Use your Dreamer</dt><dd>Once a turn. It costs the hours on it.</dd></dl><p>Hours you don’t spend stay with you until your next turn, so you can play Surprises while it’s someone else’s turn.</p>
+  <h3>Your turn</h3><dl><dt>1. Get ready</dt><dd>All your Folk are ready again, your hours come back, and you draw two cards. </dd><dt>2. Add an hour</dt><dd>Once a turn, play a Time card. If you don’t have one, you can put any other card face down as an hour instead, but it doesn’t give you its hour until your next turn.</dd><dt>3. Play cards</dt><dd>Play as many as you have hours for. You get one hour a turn from each Time card. You can have eight Folk and three Keepsakes.</dd><dt>4. Raid</dt><dd>Once a turn, send any number of ready Folk to one rival. New Folk have to wait until your next turn. You can play more cards afterwards.</dd><dt>5. Use your Dreamer</dt><dd>Once a turn. It costs the hours on it.</dd><dt>6. End your turn</dt><dd>If you have more than nine cards in hand, choose which to discard until you have nine. You can hold as many as you like during your turn. Some cards let you keep more.</dd></dl><p>Hours you don’t spend stay with you until your next turn, so you can play Surprises while it’s someone else’s turn.</p>
   <h3>Raids</h3><dl><dt>1. Send</dt><dd>Choose who goes. They’re tired until your next turn.</dd><dt>2. Block</dt><dd>The player being raided chooses who blocks whom. Two or more can block one raider together. Tired Folk can’t block, but new ones can.</dd><dt>3. Surprise</dt><dd>Both players can play Surprise cards, raider first.</dd><dt>4. Fight</dt><dd>Everyone fights at once. If the blockers’ Glow adds up to the raider’s Glow or more, the raider is beaten. The raider beats its blockers too, weakest first, for as far as its Glow goes. Anyone beaten goes to the discards.</dd><dt>5. Lanterns</dt><dd>Each raider nobody blocked puts out lanterns equal to its Glow.</dd></dl>
   <h3>Day and night</h3><p>The game starts by day. Once everybody has had a turn, night falls, and after the next round day breaks. Every Folk turns over to match. Some cards change the sky sooner. Some turn one Folk over by itself, until the sky next changes.</p>
   <h3>Running out of cards</h3><p>When your deck is empty you can’t light lanterns any more, and you lose three for each card you can’t draw.</p>
   <h3>Two ways to play each family</h3><dl><dt>Lamplighters</dt><dd>Light lanterns to make your team stronger, or burn everybody else’s out without raiding.</dd><dt>Sleepwalkers</dt><dd>Wait for night with giants, or get something every time your Folk turn over.</dd><dt>Clockmenders</dt><dd>Save up for big machines and extra raids, or build a deck of Alarms.</dd><dt>Mothkin</dt><dd>Fill your home with moths, or fly past everyone and steal lanterns.</dd></dl>
-  <h3>On this phone</h3><p>Everyone’s cards lie on the table with their words showing. <b>Hold a finger on any card</b> to read it up close, whoever it belongs to. Tap a pile of Time cards or discards to look through it. If the table is full, slide it up and down.</p><h3>Kinds of card</h3><dl><dt>Folk</dt><dd>Your team. They stay until they’re beaten.</dd><dt>Time</dt><dd>One hour, every turn. ${HOURS} Quiet Hours are free in every deck.</dd><dt>Moment</dt><dd>Happens once.</dd><dt>Surprise</dt><dd>${WORDS.Surprise}</dd><dt>Keepsake</dt><dd>Stays and keeps helping.</dd><dt>Alarm</dt><dd>Goes off when night next falls or day next breaks, whichever it says.</dd><dt>Dreamer</dt><dd>Your leader. One for each deck.</dd></dl>
+  <h3>On this phone</h3><p>Everyone’s cards lie on the table with their words showing. <b>Hold a finger on any card</b> to read it up close, whoever it belongs to. Tap a pile of Time cards or discards to look through it. If the table is full, slide it up and down.</p><h3>Kinds of card</h3><dl><dt>Folk</dt><dd>Your team. They stay until they’re beaten.</dd><dt>Time</dt><dd>One hour, every turn. Quiet Hours are free, and you choose how many go in your deck.</dd><dt>Moment</dt><dd>Happens once.</dd><dt>Surprise</dt><dd>${WORDS.Surprise}</dd><dt>Keepsake</dt><dd>Stays and keeps helping.</dd><dt>Alarm</dt><dd>Goes off when night next falls or day next breaks, whichever it says.</dd><dt>Dreamer</dt><dd>Your leader. One for each deck.</dd></dl>
   <h3>How rare is it?</h3><p>Look at the border. <b>Common</b> is dark, <b>uncommon</b> is silver, <b>rare</b> is gold and a <b>Tall Tale</b> is ruby with a star. Tall Tales each bend one rule. They’re stranger, not stronger, and you can only have one copy of each in a deck.</p><p><b>Shiny</b> cards have a rainbow border and foil over the picture. Every pack has one, and you can make a card you own shiny with coins. They play exactly the same.</p>
   <h3>Words on cards</h3><dl class="kws">${Object.entries(WORDS).filter(([k]) => k !== 'Surprise').map(([k, t]) => `<dt>${icon[k.toLowerCase()]}${k}</dt><dd>${t}</dd>`).join('')}<dt>Little Moth</dt><dd>A tiny Folk with 1 Glow and Flutter. It isn’t a card, so it’s gone for good when it’s beaten.</dd></dl>
-  <h3>Starting a game</h3><p>Shuffle and draw six cards. You need two to four Time cards in your first hand; if not, swap until you have them. Going first is a small advantage, so everyone else gets a head start:</p><dl><dt>First</dt><dd>Doesn’t draw on their first turn.</dd><dt>Second</dt><dd>One extra card, and an extra hour on their first turn.</dd><dt>Third</dt><dd>The same, and a Quiet Hour from their deck already in play.</dd><dt>Fourth</dt><dd>The same as third, but two extra hours on their first turn.</dd></dl><p>Everyone always has the same number of lanterns.</p>
-  <h3>With paper cards</h3><p>It’s the same game. Put Time cards in a row and turn them sideways as you spend them. Turn Folk sideways when they’re tired. Keep a card in the middle to show day or night, and everyone’s Folk follow it. If something turns one Folk over by itself, put a coin on it until the sky next changes. Use beads for lanterns and Little Moths. Decks are ${DECK_SIZE} cards of your choice, ${HOURS} Quiet Hours and a Dreamer: two of each at most (one of each Tall Tale), from up to two families plus Neutral.</p>`;
+  <h3>Your deck</h3><p>A Dreamer and ${DECK_SIZE} cards. You choose how many are Quiet Hours: ${FEW} to ${MANY} Time cards suits most decks. Of everything else, you can have two of each card at most (one of each Tall Tale), from up to two families plus Neutral. Your Dreamer’s family counts.</p>
+  <h3>Starting a game</h3><p>Everyone shuffles and draws six cards. If you don’t like your hand, shuffle it back in and draw a new one with <b>one card fewer</b>. You can do that as often as you like. The player who goes first decides first.</p><p>The first player doesn’t draw cards on their first turn. Everyone else gets extra hours to spend on their first turn, to catch up:</p><dl><dt>Two players</dt><dd>One extra hour for the second player.</dd><dt>Three or four</dt><dd>Two extra hours for each player who went before you: ${EXTRA[4].slice(1).join(', then ')}.</dd></dl><p>Everyone always has the same number of lanterns and cards.</p>
+  <h3>With paper cards</h3><p>It’s the same game. Put Time cards in a row and turn them sideways as you spend them. Turn Folk sideways when they’re tired. Keep a card in the middle to show day or night, and everyone’s Folk follow it. If something turns one Folk over by itself, put a coin on it until the sky next changes. Use beads for lanterns and Little Moths.</p>`;
 
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || $('.game')) return; const d = b.dataset;
