@@ -16,9 +16,9 @@ export function setup() {
 export const RIVAL = [['time'], ['play', 'match-seller'], ['end'], ['time'], ['play', 'someone-s-grandad'], ['raid', 'match-seller'], ['end'], ['block', 'someone-s-grandad', 'paper-boy']];
 export const act = ([k, id, vs], s) => { const f = (i, id) => s.p[i].team.find(f => f.c.id === id).id, h = id => s.p[1].hand.findIndex(c => c.id === id); return k === 'time' ? { k: 'play', i: h(Q), tg: null } : k === 'play' ? { k, i: h(id), tg: null } : k === 'block' ? { k, b: { [f(1, id)]: f(0, vs) } } : k === 'raid' ? { k, ids: [f(1, id)], j: 0 } : { k }; };
 export const STEPS = [
-  { at: '#home:1', t: 'Put out their lanterns', say: 'Everyone starts with 20 lanterns. Raid your rivals to put theirs out. When yours are all out, you’re out. The last one still glowing wins.' },
+  { at: '#seat:1', t: 'Put out their lanterns', say: 'Everyone starts with 20 lanterns. Raid your rivals to put theirs out. When yours are all out, you’re out. The last one still glowing wins.' },
   { tap: ['#card:quiet-hour', '#g-go'], t: 'Time cards are your hours', say: ['Hours pay for everything. You can add one Time card each turn. Tap a Quiet Hour.', 'It stays with you all game. Tap Add hour.'] },
-  { at: '#home:0', t: 'Two hours to spend', say: 'Your hours come back at the start of every turn. The more you add, the bigger your turns get.' },
+  { at: '#hours:0', t: 'Two hours to spend', say: 'Your hours come back at the start of every turn. The more you add, the bigger your turns get.' },
   { at: '#card:paper-boy', t: 'This is one of your Folk', say: 'The clock is its cost, 2 hours. The sun number is its Glow by day: how strong it is. The moon number is its Glow at night.' },
   { tap: ['#card:paper-boy', '#g-go'], t: 'Bring someone home', say: ['Tap the Paper Boy.', 'You have the 2 hours he costs. Tap Play.'] },
   { tap: ['#g-end'], t: 'That’s your turn', say: ['New Folk can block straight away, but can’t raid until your next turn. Tap End turn.'] },
@@ -30,7 +30,7 @@ export const STEPS = [
   { mine: 1, tap: ['#card:quiet-hour', '#g-go'], t: 'It’s day again', say: ['The Paper Boy is back to 3 Glow. Add an hour first.', 'That makes 4 hours.'] },
   { tap: ['#folk:0:paper-boy', '#folk:0:stairwell-ghost', '#g-go'], t: 'Your turn to raid', say: ['You can raid once a turn, with as many Folk as you like. Tap the Paper Boy.', 'Send the Ghost too. Dozy only has one Folk to block with.', 'Go!'] },
   { mine: 1, tap: ['#sur:hot-cocoa', '#tg:paper-boy', '#s-go'], t: 'Time for a Surprise', say: ['Grandad has 4 Glow, so your Paper Boy is about to lose. But you kept some hours. Surprise cards can be played in the middle of a raid. Tap Hot Cocoa.', 'Give it to the Paper Boy.', 'Now he has 6 Glow, and he wins. Tap Play.'] },
-  { mine: 1, at: '#home:1', t: 'That’s how it’s done', say: 'Grandad is beaten, and the Ghost got through and put out 2 lanterns. Your raiders are tired now, so they can’t block until your next turn.' },
+  { mine: 1, at: '#seat:1', t: 'That’s how it’s done', say: 'Grandad is beaten, and the Ghost got through and put out 2 lanterns. Your raiders are tired now, so they can’t block until your next turn.' },
   { tap: ['#card:night-watchman', '#g-go'], t: 'Guard the door', say: ['You can keep playing after a raid. The shield means Guard: a Guard always has to block. Tap the Night Watchman.', 'You have exactly 3 hours left. Tap Play.'] },
   { at: '#g-power', t: 'Your Dreamer', say: 'Every deck has a leader with a power you can use once a turn. The Parade Marshal costs 2 hours and gives one of your Folk +2 Glow.' },
 ];

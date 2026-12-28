@@ -50,6 +50,9 @@ export function buyPack() {
   save(); return out;
 }
 export function buyCard(id) { const p = RARITY[CARD[id].r].cost; if (S.coins < p || owned(id) >= maxOf(id)) return false; S.coins -= p; S.own[id] = owned(id) + 1; save(); return true; }
+/** Coins to turn a card you own into its shiny version, or 0 if you can't. It only changes how it looks. */
+export const shineCost = id => owned(id) && !S.moon[id] ? RARITY[CARD[id].r].cost * 3 : 0;
+export function shine(id) { const p = shineCost(id); if (!p || S.coins < p) return false; S.coins -= p; S.moon[id] = 1; save(); return true; }
 /** Everyone gets to keep one Tall Tale of their choice, once. */
 export function takeGift(id) { if (S.gift || CARD[id]?.r !== 't') return false; S.gift = 1; if (owned(id)) S.coins += RARITY.t.back; else S.own[id] = 1; save(); return true; }
 export function reward(coins, won) { S.coins += coins; S.games++; if (won) S.wins++; save(); }

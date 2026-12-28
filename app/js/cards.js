@@ -228,7 +228,7 @@ export function deckIssues({ dreamer, cards }) {
   if (Object.keys(cnt).some(id => CARD[id].r === 't' && cnt[id] > 1)) out.push('Only one of each Tall Tale.');
   return out;
 }
-/** A 12-card pack: 7 common, 3 uncommon, 1 rare (or, one time in eight, a Tall Tale), 1 Moonlit special. No repeats; at least 4 cheap cards and 7 Folk. */
+/** A 12-card pack: 7 common, 3 uncommon, 1 rare (or, one time in eight, a Tall Tale), 1 shiny. No repeats; at least 4 cheap cards and 7 Folk. */
 export function openPack(r) {
   const of = k => CARDS.filter(c => c.r === k), take = (a, k) => { a = a.slice(); const o = []; while (k--) o.push(a.splice((r() * a.length) | 0, 1)[0]); return o; };
   for (;;) {

@@ -10,7 +10,6 @@ const FAM = {
 };
 export const THEMES = {
   town: { name: 'Town', pal: f => FAM[f] },
-  moonlit: { name: 'Moonlit', pal: () => ({ day: ['#dfe9f5', '#a9c0dd'], hill: '#6f8db3', night: ['#0c1430', '#2c4a86'], hill2: '#070c20' }), moon: true },
 };
 const INK = '#2a1d2b';
 const dark = (h, k = .72) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -123,11 +122,10 @@ export function art(card, asleep, theme = 'town', tall = false) { // tall: fills
   if (src) { // slide the picture so that the face sits in the window between the name and the type line
     const f = PAINTED[card.id], y = f[asleep && card.folk && f[1] ? 1 : 0], k = tall === true && !card.folk ? 1.25 : 1; // small cards without Glow badges show more of the picture, so it is drawn bigger
     const top = k > 1 ? Math.max(0, Math.min(120, 485 - y * k)) : Math.max(-190, Math.min(80, 300 - y)), place = `x="${344 - 344 * k}" y="${tall ? top : 0}" width="${688 * k}" height="${672 * k}"`;
-    return `<svg viewBox="${tall ? '0 0 688 963' : `24 ${Math.max(0, Math.min(192, y - 190))} 640 480`}" preserveAspectRatio="xMidY${tall ? 'Min' : 'Mid'} slice" aria-hidden="true"><rect width="688" height="963" fill="#1b1420"/><image href="${src}" ${place}/>${theme === 'moonlit' ? `<rect ${place} fill="#5b86e0" opacity=".6" style="mix-blend-mode:color"/>` : ''}</svg>`;
+    return `<svg viewBox="${tall ? '0 0 688 963' : `24 ${Math.max(0, Math.min(192, y - 190))} 640 480`}" preserveAspectRatio="xMidY${tall ? 'Min' : 'Mid'} slice" aria-hidden="true"><rect width="688" height="963" fill="#1b1420"/><image href="${src}" ${place}/></svg>`;
   }
   const th = THEMES[theme] || THEMES.town, q = th.pal(card.fam), [b, a, k, x] = card.art.split(' '), g = 'g' + gid++, night = asleep && card.folk, sky = night ? q.night : q.day, hill = night ? q.hill2 : q.hill;
   return `<svg viewBox="${tall === 'folk' ? '-6 -14 132 185' : tall === 'big' ? '0 -11 120 168' : tall ? '7 -19 106 148.4' : '0 0 120 90'}" preserveAspectRatio="xMidY${tall ? 'Min' : 'Max'} slice" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect x="-60" y="-60" width="240" height="160" fill="url(#${g})"/>`
-    + (th.moon ? c(60, 40, 40, night ? '#7ea0dc' : '#fff', 'opacity=".35"') + c(60, 40, 31, night ? '#a9c4f0' : '#fff', 'opacity=".4"') : '')
     + (night ? STARS.map(([x, y, r]) => c(x, y, r, '#fff6cf')).join('') + p('M22 20a11 11 0 1 0 12 15 9 9 0 0 1-12-15z', '#ffeeb0') : c(100, 20, 10, '#fff', 'opacity=".55"') + p('M6 26q0-6 7-6 3-7 10-4 6-1 6 5 5 0 5 5z', '#fff', 'opacity=".6"'))
     + p('M-60 78q40-16 84-6t60-4 96 4v' + (tall ? 120 : 40) + 'H-60z', hill) + `<g transform="translate(8.400 13) scale(.86)">${BODY[b](a, k, night, x)}</g></svg>`;
 }

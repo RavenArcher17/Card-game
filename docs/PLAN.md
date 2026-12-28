@@ -89,7 +89,21 @@ two rows in the box: the sun row counts by day and the moon row at night.
 | **Clockmenders** | More hours, bigger turns, extra turns |
 | **Mothkin** | Swarm with lots of small Folk |
 
-Borders show rarity: dark for common, silver for uncommon, gold for rare, ruby with a star for Tall Tales, shimmering for Moonlit.
+Borders show rarity: dark for common, silver for uncommon, gold for rare, ruby with a star for Tall Tales, a rainbow for shiny cards, which also have
+foil over the picture.
+
+### The phone is a real table
+
+The match screen copies what happens with paper cards: a wooden table, a mat for each player, and the cards lying on it.
+
+- **Every card in play shows its words.** Folk show the side that's up, with their Glow right now, and a small badge for
+  the other side. A green or red ring means the Glow is higher or lower than printed.
+- **Hold any card to read it up close**, whoever it belongs to and whoever's turn it is. That never changes what you had picked.
+- Each mat has the player's name, lanterns, hand (face down), Time cards, deck and discards. Tap Time cards or discards to
+  look through them. The Dreamer lies first on the mat; tap your own to use it.
+- Tired cards are turned and dim. Little Moths are small tokens, three to a space.
+- Cards shrink to fit everybody on the screen, but stop at about 82 points wide so the words stay readable. After that
+  the table slides up and down, and moves by itself to whoever is playing.
 
 ## 4. What the simulator says
 
@@ -126,9 +140,9 @@ With four players it's the other way round. The starter decks don't have this pr
 
 ## 5. Sets, packs and collecting
 
-- **Two packs make a deck.** Packs hold 12 cards: 7 common, 3 uncommon, 1 rare (a Tall Tale instead, one time in eight), 1 Moonlit. Each has at
+- **Two packs make a deck.** Packs hold 12 cards: 7 common, 3 uncommon, 1 rare (a Tall Tale instead, one time in eight), 1 shiny. Each has at
   least four cheap cards and seven Folk, so friends can open two packs each and play.
-- **Rarity means stranger, not stronger**, and Moonlit art is cosmetic.
+- **Rarity means stranger, not stronger**, and shiny cards only look different. A card you own can be made shiny for three times its price in coins.
 - **Tall Tales** are the top rarity: two for each family, and one copy of each at most in a deck. Each bends one rule.
   Everyone chooses one to keep for free. The others are in packs, or cost 500 coins.
 - **Dreamers** aren't in packs. You get your family's two at the start; others cost 250 coins.
@@ -191,7 +205,8 @@ behaviour always match.
 
 ## Card art
 
-Pictures are painted with Z-Image-Turbo, a free image model with an Apache-2.0 licence, on an ordinary computer. No credits are used.
+Pictures are painted with Z-Image-Turbo, a free image model with an Apache-2.0 licence, on an ordinary computer. No credits are used. The wooden table in
+the match (`app/art/table.webp`) is one of them.
 `art/prompts.py` says what each card shows. Every pack has one painting style, and each family has its own colours and
 place. Folk have a day picture and a night picture. `art/paint.py` paints, `art/pack.sh` shrinks the pictures into
 `app/art`, and `art/focus.json` says where a face is so the card shows it. Cards without a painting use the drawing in
