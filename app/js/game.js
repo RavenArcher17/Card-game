@@ -9,7 +9,7 @@ import * as L from './lesson.js';
 
 let G = null, alive = 0;
 const root = () => $('#app'), COLORS = ['#ffd042', '#ff8fa8', '#66d6c6', '#bda4ff'], VERSION = 4;
-const me = () => G.s.p[G.me], mine = () => G.s.cur === G.me && !G.busy && !G.s.over, myTurn = () => mine() && !G.s.raid && !G.s.deal && !G.s.drop, dealing = () => mine() && !!G.s.deal, dropping = () => mine() && !!G.s.drop, blocking = () => mine() && G.s.raid?.step === 'block', reacting = () => mine() && G.s.raid?.step === 'fight';
+const me = () => G.s.p[G.me], mine = () => G.s.cur === G.me && !G.busy && !G.s.over, myTurn = () => mine() && !G.s.raid && !G.s.deal && !G.s.ahead && !G.s.drop, dealing = () => mine() && !!(G.s.deal || G.s.ahead), dropping = () => mine() && !!G.s.drop, blocking = () => mine() && G.s.raid?.step === 'block', reacting = () => mine() && G.s.raid?.step === 'fight';
 const store = () => G.lesson || saveGame({ v: VERSION, s: { ...G.s, ev: null }, mode: G.mode, level: G.level, names: G.names, me: G.me, log: G.log.slice(-80), since: G.since, kind: G.kind });
 const N = i => i === G.me ? 'you' : esc(G.names[i]), Cap = s => s[0].toUpperCase() + s.slice(1), V = (i, v, vs = v + 's') => `${N(i)} ${i === G.me ? v : vs}`, own = i => i === G.me ? 'your' : `${esc(G.names[i])}’s`;
 const find = id => { for (let i = 0; i < G.s.p.length; i++) { const f = G.s.p[i].team.find(f => f.id === id); if (f) return { i, f }; } return null; };
@@ -133,13 +133,17 @@ const NTH = ['first', 'second', 'third', 'fourth'], WORD = ['no', 'one', 'two', 
 function dealPanel(was) {
   const s = G.s, q = me(), n = q.hand.length, T = q.hand.filter(c => c.type === 'time').length, z = (G.me - s.starter + s.p.length) % s.p.length, x = s.c.extra[z], can = E.canSwap(s), d = document.createElement('div');
   d.className = 'defend' + (was ? '' : ' fresh'); d.style.setProperty('--c', COLORS[G.me]);
-  d.innerHTML = `<div class="dt"><h3>${n === s.c.hand ? 'Your first hand' : 'Your new hand'}</h3><p>You go ${NTH[z]}. ${z ? `You’ll have ${WORD[x]} extra hour${x === 1 ? '' : 's'} on your first turn.` : 'You don’t draw on your first turn.'}</p></div>
+  if (s.ahead) { const o = E.early(s), D = G.def ||= {}; D.pick ??= o.find(i => dull(q.hand[i])) ?? o[0];
+    d.innerHTML = `<div class="dt"><h3>Start an hour ahead?</h3><p>You go second, so you can start with one Time card from your hand already in play. You can still add an hour on your turn.</p></div>
+      <div class="fanout">${q.hand.map((c, i) => `<button data-h="${i}" data-cid="${c.id}" class="${D.pick === i ? 'sel' : o.includes(i) ? '' : 'dimd'}" ${tag(c)} ${o.includes(i) ? `aria-pressed="${D.pick === i}"` : ''} aria-label="${esc(label(c))}">${card(c, { size: 'tb', moon: c.moon })}</button>`).join('')}</div>
+      <div class="two"><button id="h-skip">Keep it in hand</button><button class="go" id="h-early">Start with ${q.hand[D.pick].name}</button></div>`; return void $('.game').append(d); }
+  d.innerHTML = `<div class="dt"><h3>${n === s.c.hand ? 'Your first hand' : 'Your new hand'}</h3><p>You go ${NTH[z]}. ${s.c.duo ? z ? 'You can start with one Time card from your hand already in play. Nobody draws cards on their first turn.' : 'Nobody draws cards on their first turn.' : z ? `You’ll have ${WORD[x]} extra hour${x === 1 ? '' : 's'} on your first turn.` : 'You don’t draw on your first turn.'}</p></div>
     <div class="fanout">${q.hand.map(c => `<button data-h data-cid="${c.id}" ${tag(c)} aria-label="${esc(label(c))}">${card(c, { size: 'tb', moon: c.moon })}</button>`).join('')}</div>
     <p class="tally">${T ? `${Cap(WORD[T])} Time card${T === 1 ? '' : 's'}` : 'No Time cards'}. ${can ? 'Don’t like this hand? Shuffle it back in and draw one card fewer.' : 'This is the smallest hand you can have.'}</p>
     <div class="two">${can ? `<button id="h-swap">New hand of ${WORD[n - 1]}</button>` : ''}<button class="go" id="h-keep" ${can ? '' : 'style="grid-column:1/-1"'}>Keep this hand</button></div>`;
   $('.game').append(d);
 }
-function dealTap(e) { const hit = x => e.target.closest(x), k = hit('[data-h]'); if (hit('#h-keep')) act({ k: 'keep' }); else if (hit('#h-swap')) act({ k: 'swap' }); else if (k) read(k); }
+function dealTap(e) { const hit = x => e.target.closest(x), k = hit('[data-h]'); if (hit('#h-keep')) act({ k: 'keep' }); else if (hit('#h-swap')) act({ k: 'swap' }); else if (hit('#h-skip')) act({ k: 'skip' }); else if (hit('#h-early')) act({ k: 'early', i: G.def.pick }); else if (k && G.s.ahead && E.early(G.s).includes(+k.dataset.h)) { G.def.pick = +k.dataset.h; render(); } else if (k) read(k); }
 /** Your turn is ending with too many cards: tap the ones to discard, with the table still in view. */
 function dropTap(e) {
   const h = e.target.closest('.hc'), o = G.out ||= [], k = e.target.closest('#table [data-c]');
@@ -214,6 +218,7 @@ function story(ev) {
     else if (x.k === 'lose') sum(x, n => `<b>${Cap(V(i, 'lose'))} ${many(n, 'lantern')}.</b>`);
     else if (x.k === 'empty') say(`${Cap(V(i, 'have', 'has'))} no cards left to draw.`);
     else if (x.k === 'keep') open({ i, h: `${Cap(V(i, 'keep'))} ${cardsN(x.n)}`, quiet: true });
+    else if (x.k === 'early') open({ i, h: `${Cap(V(i, 'start'))} with ${nm} in play`, quiet: true });
     else if (x.k === 'swap') open({ i, h: `${Cap(V(i, 'swap'))} for a new hand of ${WORD[x.n] || x.n}`, quiet: true });
     else if (x.k === 'drop') open({ i, h: `${Cap(V(i, 'discard'))} ${nm}`, quiet: true });
     else if (x.k === 'out') say(`<b>${Cap(V(i, 'are', 'is'))} out of the game!</b>`);
@@ -233,7 +238,7 @@ const plain = e => [e.h ? e.h + (e.names ? ' with ' + e.names : '') + '.' : '', 
 function record(ev) { const v = G.mode === 'ai' ? 0 : -1; as(v, () => story(ev)).forEach(e => G.log.push(plain(e))); if (G.mode === 'pass') G.since.forEach((l, i) => i !== G.me && as(i, () => story(ev)).forEach(e => e.quiet || l.push(plain(e)))); }
 /** Shows what has happened since the last time you were told. It stays until dismissed, with the board in view above it. */
 async function flush(run) {
-  const f = G.feed; G.feed = []; if (!f.length || !G) return; const real = f.filter(e => !e.quiet && !e.sky); if (!real.length) { if (f.some(e => e.quiet) && !G.lesson) { G.news = { short: f.filter(e => e.quiet).map(e => e.h + '.').join(' ') }; render(); await wait(900); if (run !== alive) return; G.news = null; } return; }
+  const f = G.feed; G.feed = []; if (!f.length || !G) return; const real = f.filter(e => !e.quiet && !e.sky); if (!real.length) { if (f.some(e => e.quiet) && !G.lesson) { G.news = { short: f.filter(e => e.quiet).map(e => e.h + '.').join(' ') }; render(); await wait(900 + 700 * (f.length - 1)); if (run !== alive) return; G.news = null; } return; }
   await new Promise(done => { G.news = { f, ok: () => { if (!G || run !== alive) return done(); G.news = null; done(); } }; render(); if (S.auto && !G.lesson) { const cur = G.news; setTimeout(() => G?.news === cur && cur.ok(), 2500 + f.length * 1200); } });
 }
 function news() {
@@ -266,7 +271,7 @@ async function loop(run, fresh) {
   while (run === alive && G && !G.s.over) {
     const i = G.s.cur; if (G.mode === 'ai' && G.s.p[0].out) break;
     if (G.mode === 'pass') { await flush(run); if (run !== alive) return; if (i !== G.me || fresh) await cover(); if (run !== alive) return; G.busy = false; render(); store(); return; }
-    if (i === G.me) { await flush(run); if (run !== alive) return; G.busy = false; if (G.lesson && !await talk(run)) return; if (run !== alive) return; G.busy = false; render(); store(); if (!G.lesson && !G.s.raid && !G.s.deal && !S.tips.hold) { S.tips.hold = 1; save(); toast('Hold any card to read it up close.'); } return; }
+    if (i === G.me) { await flush(run); if (run !== alive) return; G.busy = false; if (G.lesson && !await talk(run)) return; if (run !== alive) return; G.busy = false; render(); store(); if (!G.lesson && !G.s.raid && !G.s.deal && !G.s.ahead && !S.tips.hold) { S.tips.hold = 1; save(); toast('Hold any card to read it up close.'); } return; }
     G.busy = true; if (G.lesson && !await talk(run)) return; G.busy = true; render(); store(); await wait(G.s.raid ? 250 : 350); if (run !== alive) return;
     const turn = G.s.turn, n = G.s.turns, a = scripted() || G.think(G.s); G.s.ev = []; E.apply(G.s, a); if (!await did(run, false)) return;
     if (G.s.turn !== turn || G.s.turns !== n || G.s.over) await flush(run); if (run !== alive) return; // one report for each rival's turn
@@ -305,7 +310,7 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
 // ---------- between turns and at the end ----------
 async function cover() {
   G.hide = true; G.busy = true; G.me = G.s.cur; G.note = ''; G.sel = G.tgt = G.def = G.out = null; const l = G.since[G.me], R = G.s.raid; G.since[G.me] = []; render(); store();
-  await sheet(`<h2>${esc(G.names[G.me])}${R ? R.step === 'block' ? ', you’re being raided!' : ', any Surprises?' : G.s.deal ? ', here’s your first hand' : '’s turn'}</h2>${l.length ? `<ul class="log">${l.slice(-6).map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p>Pass the phone, then tap when you’re ready.</p><button class="go" data-v="ok">I’m ready</button>`, { cls: 'mid solid', dismiss: false }); if (G) G.hide = false;
+  await sheet(`<h2>${esc(G.names[G.me])}${R ? R.step === 'block' ? ', you’re being raided!' : ', any Surprises?' : G.s.deal || G.s.ahead ? ', here’s your first hand' : '’s turn'}</h2>${l.length ? `<ul class="log">${l.slice(-6).map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p>Pass the phone, then tap when you’re ready.</p><button class="go" data-v="ok">I’m ready</button>`, { cls: 'mid solid', dismiss: false }); if (G) G.hide = false;
 }
 async function finish() {
   const s = G.s, ai = G.mode === 'ai', order = s.p.map((q, i) => ({ i, L: q.L, k: q.out ? q.out - 1e6 : q.L })).sort((a, b) => b.k - a.k), w = s.over ? s.winner : -1, place = order.findIndex(o => o.i === 0); let coins = 0;

@@ -24,12 +24,16 @@ suits most decks. Of everything else, two copies at most and two families at mos
 order, anyone who doesn't like their hand can shuffle it back in and draw a new one with one card fewer, as often as they
 like. It starts by day.
 
-Everyone always has the same lanterns and the same number of cards. The first player doesn't draw on their first turn.
-The others catch up with extra hours to spend on their first turn:
+Everyone always has the same lanterns and the same number of cards in their first hand.
+
+**Two players:** nobody draws on their first turn. Once both hands are settled and before the first turn, the second player
+may put one Time card from their hand into play. They can still add an hour on their first turn.
+
+**Three or four players:** only the first player doesn't draw on their first turn. The others catch up with extra hours to
+spend on their first turn:
 
 | Players | Second | Third | Fourth |
 |---|---|---|---|
-| Two | 1 extra hour | | |
 | Three or four | 2 | 4 | 6 |
 
 **Winning:** put out everyone else's lanterns. At 0 you're out. The last one glowing wins.
@@ -114,14 +118,14 @@ The normal computer player, using these rules (`sim/check.sh` repeats it in unde
 
 | Question | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Wins by seat (fair share) | 51, 50 (50) | 37, 30, 33 (33) | 25, 23, 26, 25 (25) |
+| Wins by seat (fair share) | 48, 53 (50) | 37, 30, 33 (33) | 25, 23, 26, 25 (25) |
 | Rounds in a typical game | 9 | 10 | 12 |
 | First player out, on average | round 9 | round 8 | round 8 |
 | Leader after round 3 goes on to win | 60% | 34% | 25% |
 | Leader after round 5 goes on to win | 65% | 36% | 35% |
 | Games where somebody's deck runs out | under 1% | 2% | 11% |
-| Turns that end with a discard | 2% | 4% | 11% |
-| Starter decks: Lamp, Sleep, Clock, Moth | 52, 46, 46, 56 | 28, 32, 36, 38 | 19, 24, 25, 32 |
+| Turns that end with a discard | under 1% | 4% | 11% |
+| Starter decks: Lamp, Sleep, Clock, Moth | 51, 50, 46, 53 | 28, 32, 36, 38 | 19, 24, 25, 32 |
 | Random one-family decks, same order | 23, 54, 56, 67 | not measured | 31, 37, 22, 10 |
 
 **How the starting rules were chosen.** Share of wins for the first player, normal computer player:
@@ -130,10 +134,13 @@ The normal computer player, using these rules (`sim/check.sh` repeats it in unde
 |---|---|---|---|---|
 | First player draws, no extra hours | 74% | not measured | 50% | 29% |
 | First player doesn't draw, no extra hours | 56% | 59% | 41% | 31% |
-| The rules now: no draw, and extra hours for the rest | 48% | 51% | 37% | 25% |
+| No draw, and extra hours for the rest (used now with three or four) | 48% | 51% | 37% | 25% |
+| First player doesn't draw, second may start with a Time card | 29% | 25% | | |
+| The same, and nobody draws on their first turn (used now with two) | 50% | 48% | | |
 
-Skipping the draw does most of the work with two players, and the extra hours do the rest. With the hard computer player
-going first still wins about 55% of two-player games. Two extra hours for the second player was too much: they won 59%.
+A Time card stays in play, so starting with one is worth far more than one extra hour. Without also skipping the second
+player's first draw it was much too strong. Together they're about even, and with the hard computer player too: 50% in 240
+games, where the extra hour gave the first player about 55%.
 
 **Hand limit.** It was nine at first, and hardly ever mattered. At seven, players discard about twice as often with four
 players, and the seats are just as fair.

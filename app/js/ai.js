@@ -28,6 +28,8 @@ export function opening(s) {
   const h = s.p[s.cur].hand, n = h.length, t = h.filter(COUNTS).length, soon = h.filter(c => !COUNTS(c) && c.h <= 3).length;
   return { k: n > 4 && (t < 1 || t > n - 2 || !soon) ? 'swap' : 'keep' };
 }
+/** An hour ahead for the whole game is always worth a card. A plain one first: the others do more later. */
+const ahead = s => { const o = E.early(s), h = s.p[s.cur].hand; return { k: 'early', i: o.find(i => !Object.keys(h[i].a).length) ?? o[0] }; };
 /** What to let go of: hours it no longer needs, then whatever is hardest to use. */
 function discard(s, r, noise) {
   const q = s.p[s.cur], T = q.time.length, tm = q.hand.filter(COUNTS).length, v = q.hand.map((c, i) => ({ i, v: (COUNTS(c) ? (tm > 2 || T > 7 ? 0 : 3) : 2 - Math.max(0, c.h - T - 1) * .5 + (c.folk ? .3 : 0) + c.h * .1 - q.hand.filter(x => x.id === c.id).length * .1) + r() * Math.min(noise, 2) }));
@@ -39,6 +41,7 @@ const after = (s, a) => { const t = E.clone(s); E.apply(t, a); return quiet(t); 
 /** kind: how much this player minds piling on to somebody who has already been raided since their last turn.
     Best next step by looking at the table after each one. Ending the turn is judged by the table as it is now. */
 function rank(s, r, noise, few, kind = 0) {
+  if (s.ahead) return [{ a: ahead(s), v: 0 }];
   if (s.deal || s.drop) return [{ a: s.deal ? opening(s) : discard(s, r, noise), v: 0 }];
   const i = s.cur, now = s.raid ? null : value(s, i); let A = E.actions(s);
   if (few) { const n = {}; A = A.filter(a => !a.tg || (n[a.i ?? 'p'] = (n[a.i ?? 'p'] || 0) + 1) <= 3); }
