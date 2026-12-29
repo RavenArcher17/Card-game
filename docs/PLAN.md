@@ -124,10 +124,16 @@ The normal computer player, using these rules (`sim/check.sh` repeats it in unde
 | Starter decks: Lamp, Sleep, Clock, Moth | 52, 46, 46, 56 | 28, 32, 36, 38 | 19, 24, 25, 32 |
 | Random one-family decks, same order | 23, 54, 56, 67 | not measured | 31, 37, 22, 10 |
 
-**How the starting rules were chosen.** Without any help, the first player won 62% of two-player games and 34% of
-four-player games, even without drawing on their first turn. Extra hours on the first turn even that out without giving anyone
-more cards. With the hard computer player, who plays best, going first still wins about 55% of two-player games. Two
-extra hours for the second player was too much: they won 59%.
+**How the starting rules were chosen.** Share of wins for the first player, normal computer player:
+
+| Starting rule | Same deck on both sides, 2 players | Starter decks, 2 players | 3 players | 4 players |
+|---|---|---|---|---|
+| First player draws, no extra hours | 74% | not measured | 50% | 29% |
+| First player doesn't draw, no extra hours | 56% | 59% | 41% | 31% |
+| The rules now: no draw, and extra hours for the rest | 48% | 51% | 37% | 25% |
+
+Skipping the draw does most of the work with two players, and the extra hours do the rest. With the hard computer player
+going first still wins about 55% of two-player games. Two extra hours for the second player was too much: they won 59%.
 
 **Hand limit.** It was nine at first, and hardly ever mattered. At seven, players discard about twice as often with four
 players, and the seats are just as fair.
