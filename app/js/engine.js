@@ -3,9 +3,8 @@
 // s.turn is whose turn it is. s.cur is who has to decide something right now (they differ during a raid).
 import { MOTH, HOUR, HOURS } from './cards.js';
 export const LIFE = { 2: 20, 3: 25, 4: 30 }; // more players, more lanterns: there are more raids to live through
-/** How going first is evened out. Lanterns and cards are the same for everybody. With two players nobody draws on their first turn, and
-    the second may start with a Time card from their hand in play (duo). With more, later players get extra hours on their first turn. */
-export const EXTRA = { 2: [0, 0], 3: [0, 2, 4], 4: [0, 2, 4, 6] };
+// Lanterns and cards are the same for everybody. To even out going first, nobody draws on their first turn (duo), and everyone but the first
+// player may start with a Time card from their hand in play (who, by turn order). Older saved games can still carry extra hours (extra, x).
 export const DEFAULT = { hand: 6, handMax: 7, draw: 2, open: 0, slow: true, team: 8, keep: 3, empty: 3 };
 
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -14,10 +13,10 @@ export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79
 /** decks: [{ dreamer, cards, hours }] of card objects, one per player. hours: how many Quiet Hours that player wants. first: who starts.
     The game opens with s.deal: in turn order, everyone keeps their hand or swaps it for one with a card fewer. deal: false skips that. */
 export function newGame(decks, r, { first = 0, ev = null, deal = true, ...cfg } = {}) {
-  const c = { ...DEFAULT, life: LIFE[decks.length], extra: EXTRA[decks.length], duo: decks.length === 2, ...cfg }, P = decks.length;
-  const s = { c, cur: first, turn: first, starter: first, round: 1, night: false, hold: null, raid: null, deal: null, ahead: false, fresh: deal ? decks.map((_, i) => i) : [], drop: 0, again: false, over: false, winner: -1, turns: 0, nid: 1, seed: (r() * 2 ** 31) | 0, ev,
+  const c = { ...DEFAULT, life: LIFE[decks.length], duo: true, who: decks.map((_, z) => z).slice(1), ...cfg }, P = decks.length;
+  const s = { c, cur: first, turn: first, starter: first, round: 1, night: false, hold: null, raid: null, deal: null, ahead: null, fresh: deal ? decks.map((_, i) => i) : [], drop: 0, again: false, over: false, winner: -1, turns: 0, nid: 1, seed: (r() * 2 ** 31) | 0, ev,
     p: decks.map(d => { const deck = shuffle([...d.cards, ...Array(d.hours ?? HOURS).fill(HOUR)], r); return { L: c.life, out: false, dr: d.dreamer, deck, dn: deck.length, hand: [], disc: [], time: [], team: [], keep: [], al: [], h: 0, set: false, raided: 0, pw: true, x: 0, hit: 0 }; }) };
-  s.p.forEach((q, i) => { const z = (i - first + P) % P; q.x = c.extra[z]; for (let k = 0; k < c.hand && q.dn; k++) q.hand.push(q.deck[--q.dn]); });
+  s.p.forEach((q, i) => { const z = (i - first + P) % P; q.x = c.extra?.[z] || 0; for (let k = 0; k < c.hand && q.dn; k++) q.hand.push(q.deck[--q.dn]); });
   if (deal) s.deal = { left: [...Array(P)].map((_, z) => (first + z) % P) }; else begin(s, first, true);
   return s;
 }
@@ -27,14 +26,16 @@ function swap(s, i) { // the whole hand goes back, the deck is shuffled, and one
   const q = s.p[i], n = q.hand.length - 1, r = rng(s.seed); s.seed = (r() * 2 ** 31) | 0;
   q.deck = shuffle([...q.deck.slice(0, q.dn), ...q.hand], r); q.dn = q.deck.length; q.hand = []; while (q.hand.length < n) q.hand.push(q.deck[--q.dn]); log(s, { k: 'swap', i, n });
 }
-/** Where the Time cards are in the hand of whoever is deciding: with two players, the second may start with one in play. */
+/** Where the Time cards are in the hand of whoever is deciding: everyone but the first player may start with one in play. */
 export const early = s => s.p[s.cur].hand.map((c, i) => c.type === 'time' ? i : -1).filter(i => i >= 0);
+/** Asks the next player who may start with a Time card and has one, or starts the first turn. */
+function offer(s) { while (s.ahead.length) { s.cur = s.ahead[0]; if (early(s).length) return; s.ahead.shift(); } s.ahead = null; begin(s, s.starter, true); }
 /** The most cards this player can keep in hand when their turn ends. */
 export const limit = (s, i) => s.c.handMax + keeps(s.p[i], 'roomy') + s.p[i].team.reduce((t, f) => t + (side(f).roomy || 0), 0);
 // A deck array is never changed in place once shuffled (dn = cards left), so clones can share it.
 const cf = f => ({ c: f.c, z: f.z, r: f.r, n: f.n, b: f.b, s: f.s, id: f.id });
 const cp = q => ({ L: q.L, out: q.out, dr: q.dr, deck: q.deck, dn: q.dn, hand: q.hand.slice(), disc: q.disc.slice(), time: q.time.slice(), team: q.team.map(cf), keep: q.keep.slice(), al: q.al.slice(), h: q.h, set: q.set, raided: q.raided, pw: q.pw, x: q.x, hit: q.hit });
-export const clone = s => ({ c: s.c, cur: s.cur, turn: s.turn, starter: s.starter, round: s.round, night: s.night, hold: s.hold ?? null, raid: s.raid && { ...s.raid, b: { ...s.raid.b } }, deal: s.deal && { left: s.deal.left.slice() }, ahead: !!s.ahead, fresh: s.fresh?.slice() || [], drop: s.drop, again: s.again, over: s.over, winner: s.winner, turns: s.turns, nid: s.nid, seed: s.seed, ev: null, p: s.p.map(cp) });
+export const clone = s => ({ c: s.c, cur: s.cur, turn: s.turn, starter: s.starter, round: s.round, night: s.night, hold: s.hold ?? null, raid: s.raid && { ...s.raid, b: { ...s.raid.b } }, deal: s.deal && { left: s.deal.left.slice() }, ahead: s.ahead && [].concat(s.ahead), fresh: s.fresh?.slice() || [], drop: s.drop, again: s.again, over: s.over, winner: s.winner, turns: s.turns, nid: s.nid, seed: s.seed, ev: null, p: s.p.map(cp) });
 
 const log = (s, e) => { if (s.ev) s.ev.push(e); };
 function draw(s, i, n) {
@@ -221,8 +222,8 @@ export function apply(s, a) {
   else if (a.k === 'block') { const R = s.raid; R.b = { ...a.b }; R.was = Object.values(R.b); R.step = 'fight'; if (R.was.length) log(s, { k: 'blocks', i: R.j }); react(s); }
   else if (a.k === 'pass') { const R = s.raid; R.quiet++; R.who = i === R.i ? R.j : R.i; react(s); }
   else if (a.k === 'swap') swap(s, i);
-  else if (a.k === 'keep') { log(s, { k: 'keep', i, n: q.hand.length }); const D = s.deal; D.left.shift(); if (D.left.length) s.cur = D.left[0]; else { s.deal = null; s.cur = (s.starter + 1) % s.p.length; if (s.c.duo && early(s).length) s.ahead = true; else begin(s, s.starter, true); } }
-  else if (a.k === 'early' || a.k === 'skip') { s.ahead = false; if (a.k === 'early') { const c = q.hand.splice(a.i, 1)[0]; q.time.push(c); log(s, { k: 'early', i, c }); free(s, i, c.a); } begin(s, s.starter, true); }
+  else if (a.k === 'keep') { log(s, { k: 'keep', i, n: q.hand.length }); const D = s.deal; D.left.shift(); if (D.left.length) s.cur = D.left[0]; else { s.deal = null; s.ahead = s.c.duo ? (s.c.who || [1]).map(z => (s.starter + z) % s.p.length) : []; offer(s); } }
+  else if (a.k === 'early' || a.k === 'skip') { s.ahead = Array.isArray(s.ahead) ? s.ahead.slice(1) : []; if (a.k === 'early') { const c = q.hand.splice(a.i, 1)[0]; q.time.push(c); log(s, { k: 'early', i, c }); free(s, i, c.a); } offer(s); }
   else if (a.k === 'drop') { const c = q.hand.splice(a.i, 1)[0]; q.disc.push(c); log(s, { k: 'drop', i, c }); if (!--s.drop) pass(s); }
   else if ((s.drop = Math.max(0, q.hand.length - limit(s, i))) === 0) pass(s); // too many cards: choose which to discard before the turn is over
 }

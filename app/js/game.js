@@ -131,13 +131,13 @@ function panel() { // you're being raided, or you could play a Surprise
 const NTH = ['first', 'second', 'third', 'fourth'], WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], cardsN = n => `${WORD[n] || n} card${n === 1 ? '' : 's'}`;
 /** Before the game starts: your whole hand laid out, to keep or to swap. */
 function dealPanel(was) {
-  const s = G.s, q = me(), n = q.hand.length, T = q.hand.filter(c => c.type === 'time').length, z = (G.me - s.starter + s.p.length) % s.p.length, x = s.c.extra[z], can = E.canSwap(s), d = document.createElement('div');
+  const s = G.s, q = me(), n = q.hand.length, T = q.hand.filter(c => c.type === 'time').length, z = (G.me - s.starter + s.p.length) % s.p.length, can = E.canSwap(s), d = document.createElement('div');
   d.className = 'defend' + (was ? '' : ' fresh'); d.style.setProperty('--c', COLORS[G.me]);
   if (s.ahead) { const o = E.early(s), D = G.def ||= {}; D.pick ??= o.find(i => dull(q.hand[i])) ?? o[0];
-    d.innerHTML = `<div class="dt"><h3>Start an hour ahead?</h3><p>You go second, so you can start with one Time card from your hand already in play. You can still add an hour on your turn.</p></div>
+    d.innerHTML = `<div class="dt"><h3>Start an hour ahead?</h3><p>You go ${NTH[z]}, so you can start with one Time card from your hand already in play. You can still add an hour on your turn.</p></div>
       <div class="fanout">${q.hand.map((c, i) => `<button data-h="${i}" data-cid="${c.id}" class="${D.pick === i ? 'sel' : o.includes(i) ? '' : 'dimd'}" ${tag(c)} ${o.includes(i) ? `aria-pressed="${D.pick === i}"` : ''} aria-label="${esc(label(c))}">${card(c, { size: 'tb', moon: c.moon })}</button>`).join('')}</div>
       <div class="two"><button id="h-skip">Keep it in hand</button><button class="go" id="h-early">Start with ${q.hand[D.pick].name}</button></div>`; return void $('.game').append(d); }
-  d.innerHTML = `<div class="dt"><h3>${n === s.c.hand ? 'Your first hand' : 'Your new hand'}</h3><p>You go ${NTH[z]}. ${s.c.duo ? z ? 'You can start with one Time card from your hand already in play. Nobody draws cards on their first turn.' : 'Nobody draws cards on their first turn.' : z ? `You’ll have ${WORD[x]} extra hour${x === 1 ? '' : 's'} on your first turn.` : 'You don’t draw on your first turn.'}</p></div>
+  d.innerHTML = `<div class="dt"><h3>${n === s.c.hand ? 'Your first hand' : 'Your new hand'}</h3><p>You go ${NTH[z]}. ${s.c.duo ? z ? 'You can start with one Time card from your hand already in play. Nobody draws cards on their first turn.' : 'Nobody draws cards on their first turn.' : ''}</p></div>
     <div class="fanout">${q.hand.map(c => `<button data-h data-cid="${c.id}" ${tag(c)} aria-label="${esc(label(c))}">${card(c, { size: 'tb', moon: c.moon })}</button>`).join('')}</div>
     <p class="tally">${T ? `${Cap(WORD[T])} Time card${T === 1 ? '' : 's'}` : 'No Time cards'}. ${can ? 'Don’t like this hand? Shuffle it back in and draw one card fewer.' : 'This is the smallest hand you can have.'}</p>
     <div class="two">${can ? `<button id="h-swap">New hand of ${WORD[n - 1]}</button>` : ''}<button class="go" id="h-keep" ${can ? '' : 'style="grid-column:1/-1"'}>Keep this hand</button></div>`;
