@@ -5,7 +5,7 @@ import { MOTH, HOUR, HOURS } from './cards.js';
 export const LIFE = { 2: 20, 3: 25, 4: 30 }; // more players, more lanterns: there are more raids to live through
 /** Extra hours on everyone's first turn, by turn order. Lanterns and cards are the same for everybody. */
 export const EXTRA = { 2: [0, 1], 3: [0, 2, 4], 4: [0, 2, 4, 6] };
-export const DEFAULT = { hand: 6, handMax: 9, draw: 2, open: 0, slow: true, team: 8, keep: 3, empty: 3 };
+export const DEFAULT = { hand: 6, handMax: 7, draw: 2, open: 0, slow: true, team: 8, keep: 3, empty: 3 };
 
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

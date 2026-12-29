@@ -43,7 +43,7 @@ The others catch up with extra hours to spend on their first turn:
 4. Once a turn, raid one rival with any number of ready Folk. New Folk wait until your next turn. You can keep
    playing cards afterwards.
 5. Once a turn, use your Dreamer.
-6. When your turn ends, choose cards to discard until you have nine. There's no limit during the turn, and Deep Pockets and
+6. When your turn ends, choose cards to discard until you have seven. There's no limit during the turn, and Deep Pockets and
    the Cloakroom Attendant let you keep more.
 
 Unspent hours stay with you for Surprises on other people's turns.
@@ -114,20 +114,23 @@ The normal computer player, using these rules (`sim/check.sh` repeats it in unde
 
 | Question | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Wins by seat (fair share) | 53, 48 (50) | 34, 37, 29 (33) | 26, 29, 21, 24 (25) |
+| Wins by seat (fair share) | 51, 50 (50) | 37, 30, 33 (33) | 25, 23, 26, 25 (25) |
 | Rounds in a typical game | 9 | 10 | 12 |
 | First player out, on average | round 9 | round 8 | round 8 |
 | Leader after round 3 goes on to win | 60% | 34% | 25% |
 | Leader after round 5 goes on to win | 65% | 36% | 35% |
-| Games where somebody's deck runs out | under 1% | 2% | 9% |
-| Turns that end with a discard | under 1% | 2% | 5% |
-| Starter decks: Lamp, Sleep, Clock, Moth | 54, 45, 44, 57 | 28, 31, 40, 35 | 20, 27, 28, 25 |
-| Random one-family decks, same order | 21, 54, 57, 67 | not measured | 31, 37, 22, 10 |
+| Games where somebody's deck runs out | under 1% | 2% | 11% |
+| Turns that end with a discard | 2% | 4% | 11% |
+| Starter decks: Lamp, Sleep, Clock, Moth | 52, 46, 46, 56 | 28, 32, 36, 38 | 19, 24, 25, 32 |
+| Random one-family decks, same order | 23, 54, 56, 67 | not measured | 31, 37, 22, 10 |
 
 **How the starting rules were chosen.** Without any help, the first player won 62% of two-player games and 34% of
 four-player games, even without drawing on their first turn. Extra hours on the first turn even that out without giving anyone
 more cards. With the hard computer player, who plays best, going first still wins about 55% of two-player games. Two
 extra hours for the second player was too much: they won 59%.
+
+**Hand limit.** It was nine at first, and hardly ever mattered. At seven, players discard about twice as often with four
+players, and the seats are just as fair.
 
 **How many Time cards?** Random decks that differed only in this, two players:
 
