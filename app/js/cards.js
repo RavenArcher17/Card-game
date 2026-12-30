@@ -29,7 +29,7 @@ const D = (name, h, a, art, say) => ({ ...base('dreamer', 'd', name, h, art, say
 const byFamily = {
   lamp: [
     D('Parade Marshal', 2, { boost: 2 }, 'person #6f452f #c2305a top', 'Every night deserves a brass band.'),
-    D('Torch Bear', 2, { light: 3 }, 'bear #a86b43 #f6a531', 'Hibernation is for other people.'),
+    D('Torch Bear', 1, { light: 2 }, 'bear #a86b43 #f6a531', 'Hibernation is for other people.'),
     F('c', 'Wick Apprentice', 1, 2, 2, 0, { gone: { draw: 1 } }, 'candle #fff3d6 #e4572e', 'Burns the candle at the usual end.'),
     F('u', 'Firefly Jar', 2, 2, 3, { flutter: 1, turn: { light: 1 } }, 0, 'jar #bfe8dc #f6c945', 'Shy in company. Dazzling alone.'),
     F('c', 'Match Seller', 2, 3, 2, { arrive: { draw: 1 } }, 0, 'person #f2c6a0 #c8553d flat', 'Three for a penny, one for luck.'),
@@ -49,7 +49,7 @@ const byFamily = {
     M('c', 'Burnt Toast', 2, { dim: 3 }, 'snack #4a3528 #e4572e', 'Scrape it off. No one will know.'),
     M('u', 'Both Ends', 2, { draw: 3, pay: 2 }, 'candles #fff3d6 #e4572e', 'Twice the light. Half the evening.'),
     S('c', 'Rise and Shine', 2, { day: 1, boostAll: 1 }, 'sunrise #ffd25a #f28c5b', 'Five more minutes? No.'),
-    M('u', 'Lantern Festival', 3, { light: 4, draw: 1 }, 'lanterns #ffd95a #e4572e', 'Bring a match. Bring a friend.'),
+    M('u', 'Lantern Festival', 2, { light: 4, draw: 1 }, 'lanterns #ffd95a #e4572e', 'Bring a match. Bring a friend.'),
     K('u', 'Storm Lantern', 2, { onLight: { dim: 1 } }, 'lantern #ffd95a #35606b', 'Weatherproof. Mostly.'),
     K('r', 'Lamp Oil', 4, { bright: 1 }, 'oil #f3b04a #7a4a2b', 'Do not drink. Again.'),
     F('u', 'Chimney Sweep', 4, 5, 3, { arrive: { sweep: 2 } }, 0, 'person #8d5a3b #4a3528 flat', 'Doesn’t do windows. Does everything else.'),
@@ -63,7 +63,7 @@ const byFamily = {
     F('c', 'Snail in Slippers', 2, 1, 4, { guard: 1 }, { guard: 1 }, 'snail #e6c9a8 #c96f8a', 'Late for tomorrow. Early for Thursday.'),
     F('u', 'Yawning Cat', 2, 3, 2, { sleep: { draw: 1 } }, 0, 'cat #f3a65a #fff2df', 'It’s catching.'),
     F('c', 'Barefoot Baker', 3, 3, 4, 0, { wake: { draw: 1 } }, 'person #f1c9a5 #fdfdfd chef', 'Best loaves are made with eyes shut.'),
-    F('u', 'Dream Postmouse', 3, 2, 3, 0, { flutter: 1, through: { draw: 1 } }, 'mouse #b9b4c9 #e58fa3', 'Delivers yesterday’s letters tomorrow.'),
+    F('u', 'Dream Postmouse', 3, 2, 2, 0, { flutter: 1, through: { draw: 1 } }, 'mouse #b9b4c9 #e58fa3', 'Delivers yesterday’s letters tomorrow.'),
     F('u', 'Bedtime Reader', 4, 3, 4, { arrive: { beat: 3 } }, 0, 'person #d9a27a #4a6fa5 glasses', 'No one has ever heard the ending.'),
     F('c', 'Stairwell Ghost', 3, 2, 4, 0, { flutter: 1 }, 'ghost #eef4ff #9db4e8', 'Only haunts the third step. Mind it.'),
     F('c', 'Quilt Giant', 5, 4, 8, 0, { guard: 1 }, 'giant #8fb2d9 #e79bb0', 'Tuck in one side, the other pops out.'),
@@ -231,7 +231,7 @@ export function rules(c) {
 const pair = names => names.flatMap(x => [x, x]).map(x => { if (!CARD[x]) throw Error('no card ' + x); return x; });
 export const STARTERS = {
   lamp: { dreamer: 'parade-marshal', cards: pair(['wick-apprentice', 'firefly-jar', 'match-seller', 'candle-twins', 'porch-sitter', 'night-watchman', 'choir-of-bulbs', 'bonfire-aunt', 'lighthouse-keeper', 'rise-and-shine', 'toast-owl', 'hush-now', 'soup-ladler', 'fireworks-display', 'chimney-sweep']) },
-  sleep: { dreamer: 'snoring-moon', cards: pair(['pillow-thief', 'snail-in-slippers', 'yawning-cat', 'barefoot-baker', 'stairwell-ghost', 'moonlit-barber', 'quilt-giant', 'whale-in-the-attic', 'lullaby', 'counting-sheep', 'lights-out', 'dream-catcher', 'night-mare', 'big-sneeze', 'blackout-curtains']) },
+  sleep: { dreamer: 'snoring-moon', cards: pair(['pillow-thief', 'snail-in-slippers', 'yawning-cat', 'barefoot-baker', 'stairwell-ghost', 'moonlit-barber', 'quilt-giant', 'whale-in-the-attic', 'lullaby', 'counting-sheep', 'lights-out', 'dream-catcher', 'night-mare', 'big-sneeze', 'duvet-walrus']) },
   clock: { dreamer: 'grandmother-clock', cards: pair(['spare-cog', 'second-hand', 'cuckoo-courier', 'early-bird', 'pocket-watchdog', 'snooze-button', 'pendulum-twins', 'overtime-clerk', 'midnight-tailor', 'daylight-saving', 'egg-timer', 'overwound', 'wind-up-rhino', 'bell-ringer', 'fire-drill']) },
   moth: { dreamer: 'moth-mother', cards: pair(['curtain-crowd', 'sock-nibbler', 'coat-closet-moth', 'lost-umbrella', 'lamp-dancer', 'silk-cousins', 'sweater-critic', 'nap-committee', 'cloud-of-wings', 'sticky-fingers', 'moth-eaten-map', 'hush-now', 'button-borrower', 'sweet-tooth', 'moth-ball']) },
 };
@@ -239,7 +239,7 @@ export const STARTERS = {
 export const SECONDS = {
   lamp: { name: 'Town Fair', dreamer: 'mayor-of-mornings', cards: pair(['lantern-carrier', 'candle-twins', 'match-seller', 'town-crier', 'chip-fryer', 'prize-marrow', 'night-watchman', 'stilt-walker', 'carnival-queen', 'second-breakfast', 'bonfire-aunt', 'village-bunting', 'soup-ladler', 'hush-now', 'hot-cocoa']) },
   sleep: { name: 'The Unforgotten', dreamer: 'keeper-of-dreams', cards: pair(['drowsy-duckling', 'dozing-sentry', 'hot-water-bottle', 'nightcap-gnome', 'moonlight-hare', 'sleepy-librarian', 'nightgown-knight', 'dream-diver', 'sand-merchant', 'forgotten-king', 'bunk-bed-dragon', 'dream-journal', 'recurring-dream', 'deep-sleep', 'blackout-curtains']) },
-  clock: { name: 'Overtime', dreamer: 'head-timekeeper', cards: pair(['apprentice-winder', 'tin-drummer', 'lift-operator', 'parking-warden', 'cuckoo-courier', 'pocket-watchdog', 'cog-collector', 'late-commuter', 'time-traveller', 'town-clock', 'wind-up-rhino', 'caught-napping', 'egg-timer', 'wrong-time', 'lunch-bell']) },
+  clock: { name: 'Overtime', dreamer: 'head-timekeeper', cards: pair(['apprentice-winder', 'tin-drummer', 'lift-operator', 'parking-warden', 'cuckoo-courier', 'pocket-watchdog', 'cog-collector', 'late-commuter', 'time-traveller', 'town-clock', 'wind-up-rhino', 'caught-napping', 'egg-timer', 'loft-extension', 'lunch-bell']) },
   moth: { name: 'The Hungry Wardrobe', dreamer: 'wardrobe-witch', cards: pair(['cardigan-grub', 'lace-weaver', 'peckish-grub', 'coat-closet-moth', 'moth-wrangler', 'patchwork-moth', 'sticky-fingers', 'silk-assassin', 'attic-bouncer', 'moth-piper', 'hungry-feather-boa', 'sweet-tooth', 'moth-ball', 'eat-the-evidence', 'button-jar']) },
 };
 for (const k in STARTERS) STARTERS[k].hours = SECONDS[k].hours = 20;

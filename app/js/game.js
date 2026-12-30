@@ -224,7 +224,7 @@ function story(ev) {
     else if (x.k === 'swap') open({ i, h: `${Cap(V(i, 'swap'))} for a new hand of ${WORD[x.n] || x.n}`, quiet: true });
     else if (x.k === 'drop') open({ i, h: `${Cap(V(i, 'discard'))} ${nm}`, quiet: true });
     else if (x.k === 'out') say(`<b>${Cap(V(i, 'are', 'is'))} out of the game!</b>`);
-    else if (x.k === 'gone') { if (!cur?.lanes?.some(l => l.a.id === x.id || l.b.some(b => b.id === x.id))) say(`${Cap(own(i))} ${nm} is beaten.`); }
+    else if (x.k === 'gone') { if (!cur?.lanes?.some(l => l.a.id === x.id || l.b.some(b => b.id === x.id))) x.c.token ? sum({ ...x, n: 1 }, n => `${Cap(own(i))} ${n > 1 ? `${WORD[n] || n} Little Moths are` : 'Little Moth is'} beaten.`) : say(`${Cap(own(i))} ${nm} is beaten.`); }
     else if (x.k === 'flip') { if (!inSky) say(`${Cap(own(i))} ${nm} ${x.z ? 'falls asleep' : 'wakes up'}.`); }
     else if (x.k === 'hour') { if (!cur?.turn) say(`${Cap(V(i, 'get'))} ${many(x.n, 'hour')} to spend.`); }
     else if (x.k === 'boost') say(`${Cap(own(i))} ${nm} gets ${x.n < 0 ? '−' + -x.n : '+' + x.n} Glow this turn.`); else if (x.k === 'ready') say(`${Cap(own(i))} Folk aren’t tired any more, and ${i === G.me ? 'you' : 'they'} can raid again.`); else if (x.k === 'tidy') say(`${Cap(own(i))} ${nm} is swept away.`); else if (x.k === 'boostAll') sum(x, n => `All ${own(i)} Folk get +${n} Glow this turn.`);

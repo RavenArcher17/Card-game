@@ -1,7 +1,7 @@
 # LULL (working title): game plan
 
-**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 122 cards
-and 8 Dreamers, for 2 to 4 players. Decided so far: it should feel like a full trading card game, with big turns,
+**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 244 cards
+and 16 Dreamers, for 2 to 4 players. Decided so far: it should feel like a full trading card game, with big turns,
 growing power, blockers and surprises; sets can have different art and themes; packs in the app cost in-game
 coins only, never money; the phone version comes first, and every card must stay playable on paper.
 
@@ -175,8 +175,25 @@ https://playgroup.gg/commander/turn-order).
 Clockmenders and Mothkin fell behind at bigger tables because they had one Guard each and get raided from several
 sides. They have more Guards now.
 
-**Still to fix:** in random one-family decks with two players, Lamplighters win too rarely (27%). The starter
-decks don't have this problem.
+**All eight ready decks against each other** (normal computer player; a fair share is 50%, 33% and 25%):
+
+| Ready deck | 2 players | 3 players | 4 players |
+|---|---|---|---|
+| Lamplighters | 51% | 30% | 26% |
+| Town Fair | 50% | 27% | 28% |
+| Sleepwalkers | 56% | 33% | 22% |
+| The Unforgotten | 53% | 34% | 19% |
+| Clockmenders | 50% | 26% | 24% |
+| Overtime | 45% | 43% | 24% |
+| Mothkin | 46% | 34% | 32% |
+| The Hungry Wardrobe | 50% | 40% | 25% |
+
+These come from 2,400, 420 and 420 games, so the three and four player numbers can be off by about five points.
+
+Random one-family decks with two players used to be uneven: Lamplighters won about 34%. After cheaper Lamplighter cards it's
+48%, against 57% for Sleepwalkers, 44% for Clockmenders and 51% for Mothkin.
+
+**Still to fix:** with two players, whoever goes second now wins 54%. Overtime does too well with three players.
 
 **A simulator can't measure fun.** It shows the game is fair and rewards thinking. People have to say the rest.
 
@@ -185,29 +202,34 @@ decks don't have this problem.
 - **Two packs and 16 Quiet Hours make a 40-card deck** for a quick pack duel. Packs hold 12 cards: 7 common, 3 uncommon, 1 rare (a Tall Tale instead, one time in eight), 1 shiny. Each has at
   least four cheap cards and seven Folk, so friends can open two packs each and play.
 - **Rarity means stranger, not stronger**, and shiny cards only look different. A card you own can be made shiny for three times its price in coins.
-- **Tall Tales** are the top rarity: two for each family, and one copy of each at most in a deck. Each bends one rule.
+- **Tall Tales** are the top rarity: four for each family, and one copy of each at most in a deck. Each bends one rule.
   Everyone chooses one to keep for free. The others are in packs, or cost 500 coins.
-- **Dreamers** aren't in packs. You get your family's two at the start; others cost 250 coins.
+- **Dreamers** aren't in packs. You get your family's four at the start; others cost 250 coins.
 - **Room to grow:** each set can add an ability word, a family, a card type or Dreamers. One new idea per
   set. Art is separate from rules, so a set can have its own theme.
 - **Coins** come only from playing, and can never be bought. Spare copies turn into coins.
 
-### Two ways to play each family
+### Three ways to play each family
 
-The last 30 cards of the set (16 common, 10 uncommon, 4 rare) give every family a second plan.
+Each family has 50 cards and four Dreamers, and there are 44 neutral cards. The second half of the set gives every
+family a third plan, with a ready deck built on it that anyone can borrow.
 
-| Family | First plan | Second plan |
-|---|---|---|
-| **Lamplighters** | **Warm:** light lanterns, and let that make the team stronger (Soup Ladler, Kettle Drummer, Storm Lantern) | **Burn:** put out everybody's lanterns without raiding (Burnt Toast, Festival Dragon, Matchstick Racer) |
-| **Sleepwalkers** | **Giants:** hold on through the day, then stomp at night (Blanket Hog, Mattress Mammoth, Whale in the Attic) | **Restless night:** get paid every time somebody turns over (Sleeptalker, Lucid Dreamer, Toss and Turn, Music Box) |
-| **Clockmenders** | **Big machines:** extra hours, then heavy Folk and extra raids (Wind-Up Rhino, Second Wind) | **Alarms:** set them, hear them twice, draw for each one (Bell Ringer, Echo Chamber, Rude Awakening, Tea Time) |
-| **Mothkin** | **Swarm:** fill the room (Moth Ball, Overdue Cocoon, Curtain Crowd) | **Nibblers:** fly over blockers and steal lanterns (Button Borrower, Origami Moth, Ballroom Duchess, Sweet Tooth) |
+| Family | First plan | Second plan | Third plan, and its ready deck |
+|---|---|---|---|
+| **Lamplighters** | **Warm:** light lanterns, and let that make the team stronger (Soup Ladler, Kettle Drummer, Storm Lantern) | **Burn:** put out everybody's lanterns without raiding (Burnt Toast, Festival Dragon, Matchstick Racer) | **Town Fair:** have the most lanterns, play lots of Moments and get rewarded for both (Prize Marrow, Town Crier, Carnival Queen) |
+| **Sleepwalkers** | **Giants:** hold on through the day, then stomp at night (Blanket Hog, Mattress Mammoth, Whale in the Attic) | **Restless night:** get paid every time somebody turns over (Sleeptalker, Lucid Dreamer, Toss and Turn, Music Box) | **The Unforgotten:** let your Folk go, then bring them back, and take cards from people's hands at night (Nightcap Gnome, Dream Diver, Forgotten King) |
+| **Clockmenders** | **Big machines:** extra hours, then heavy Folk and extra raids (Wind-Up Rhino, Second Wind) | **Alarms:** set them, hear them twice, draw for each one (Bell Ringer, Echo Chamber, Rude Awakening, Tea Time) | **Overtime:** turn cards from the deck into hours, and catch rivals while they're tired (Lift Operator, Cog Collector, Caught Napping) |
+| **Mothkin** | **Swarm:** fill the room (Moth Ball, Overdue Cocoon, Curtain Crowd) | **Nibblers:** fly over blockers and steal lanterns (Button Borrower, Origami Moth, Ballroom Duchess, Sweet Tooth) | **The Hungry Wardrobe:** feed Little Moths to something bigger (Wardrobe Witch, Peckish Grub, Eat the Evidence) |
 
 Neutral cards got answers everybody needs: Spring Clean gets rid of Keepsakes, Banana Skin upsets a raid, and Lost
 Property Clerk brings back a lost Folk.
 
-Every card was rated in thousands of computer games with random decks. No new card is further from the average than the
-older cards already were. The family balance of random decks and of the starter decks stayed about the same.
+New things cards can do: grow for good (a bead on the card), do something when they raid or block, react to Moments,
+added hours, raids and lost Folk, count your hours, Keepsakes or moths, help you only when you're ahead or behind, and be
+Slippery, so rivals' cards can't choose them. All of it works with paper cards, a few beads and a coin.
+
+Every card was rated in thousands of computer games with random decks. Cards that won or lost much more
+than the rest got new costs or Glow.
 
 ### The first eight Tall Tales
 
@@ -249,9 +271,9 @@ behaviour always match.
 
 Pictures are painted with Z-Image-Turbo, a free image model with an Apache-2.0 licence, on an ordinary computer. No credits are used. The wooden table in
 the match (`app/art/table.webp`) is one of them.
-`art/prompts.py` says what each card shows. Every pack has one painting style, and each family has its own colours and
+`art/prompts.py` and `art/prompts_more.py` say what each card shows. Every pack has one painting style, and each family has its own colours and
 place. Folk have a day picture and a night picture. `art/paint.py` paints, `art/pack.sh` shrinks the pictures into
-`app/art`, and `art/focus.json` says where a face is so the card shows it. Cards without a painting use the drawing in
+`app/pics`, two to a file, and `art/focus.json` says where a face is so the card shows it. Cards without a painting use the drawing in
 `app/js/art.js`. A new pack needs a new style and places, and its own card descriptions.
 
 Before selling cards, get advice on copyright: in some countries, pictures made by AI may not be protected.
@@ -259,7 +281,7 @@ Before selling cards, get advice on copyright: in some countries, pictures made 
 ## 8. What's next
 
 1. **Playtest** this version, with 2 players and with more.
-2. Balance home-made Mothkin and Lamplighter decks, once people have built some.
+2. Finish painting the second half of the set.
 3. Print-at-home cards.
 4. Online play with friends.
 5. Set 2.
