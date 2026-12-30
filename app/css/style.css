@@ -147,6 +147,7 @@ select{width:100%;font:700 16px/1.300 inherit;font-family:inherit;color:var(--da
 .dreamers{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;margin-bottom:6px}.dreamers button{background:none;padding:0;min-height:0;border-radius:9px}.dreamers [aria-pressed=true] .card{box-shadow:0 0 0 5px var(--glow)}
 .spot{position:fixed;z-index:30;border-radius:14px;box-shadow:0 0 0 4px var(--glow),0 0 0 200vmax #06191eb8;pointer-events:none}.spot.block:before{content:"";position:fixed;inset:0;pointer-events:auto}
 .coach{position:fixed;z-index:31;left:0;right:0;margin:auto;width:calc(100% - 24px);max-width:440px;background:var(--paper);color:var(--dark);border-radius:18px;padding:14px 16px;display:grid;gap:6px}.coach h3{margin:0;font-size:20px}.coach p{margin:0}.coach button{margin-top:6px}
+.menu .cloud{text-align:center;font-size:15px;opacity:.85}.cloud:empty{display:none}
 .links{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.links .ghost,.menu .links button{min-height:44px;text-align:center}
 @media(max-height:700px){.cardview .say{display:none}.info{font-size:14px;min-height:62px}.acts button,.acts .go{font-size:15px}.say-row{height:66px}.coach{font-size:15px;padding:12px 14px}.hero{height:44vh}.nbody ul{font-size:14px}.ncards button{width:min(24vw,96px)}.defend h3{font-size:19px}.defend{gap:5px;padding-top:7px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

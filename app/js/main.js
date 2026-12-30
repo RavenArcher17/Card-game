@@ -5,6 +5,7 @@ import { S, save, owned, maxOf, mainFam, chooseStarter, buyPack, buyCard, shine,
 import { $, $$, card, back, esc, hrs, icon, ruleHTML, sheet, toast, showCard, label } from './ui.js';
 import { art } from './art.js';
 import * as Game from './game.js';
+import * as Cloud from './cloud.js';
 
 const app = $('#app'), FAMS = ['lamp', 'sleep', 'clock', 'moth'];
 const view = (html, cls = '') => { app.innerHTML = `<main class="page ${cls}">${html}</main>`; scrollTo(0, 0); };
@@ -15,8 +16,20 @@ const real = d => ({ dreamer: { ...CARD[d.dreamer], moon: isMoon(d.dreamer) }, c
 let picks = {}; // chosen decks
 let last = null; // how to start the same kind of game again
 
+// what to say about saving: a short line for the home screen, and more in the backup sheet
+const SAVED = {
+  off: ['Saved on this phone', 'Your cards are saved on this phone only.'],
+  wait: ['Checking your Claude account…', 'Your cards are saved on this phone. We’re checking your Claude account for a newer copy.'],
+  ok: ['Saved to your Claude account', 'Your cards, coins and decks save to your Claude account by themselves. Open Lull on any device you’re signed in on and they’ll be there. A match you’re in the middle of stays on the phone you started it on.'],
+  busy: ['Saving…', 'We’re saving your latest changes to your Claude account. They’re already saved on this phone.'],
+  late: ['Saved on this phone. Can’t reach your account yet', 'Your cards are saved on this phone. We can’t reach your Claude account just now, so we’ll keep trying.'],
+  full: ['Saved on this phone. Online saving is full', 'Your cards are saved on this phone, but there’s no room left for online saves.'],
+  new: ['Saved on this phone. Reload to update Lull', 'Another device has a newer version of Lull. Close this page and open it again to bring your cards up to date.'],
+};
+
 const go = {
   home() {
+    const got = Cloud.settle(); if (got) toast(got === 'back' ? 'Welcome back. Your cards are here.' : 'We put the cards from both your devices together.');
     if (!S.started) return go.welcome();
     const g = loadGame(), [a, b] = progress(); if (S.news) setTimeout(S.news === 2 ? newRules : whatsNew, 50);
     view(`<section class="hero"><span class="coins">${icon.coin}<b>${S.coins}</b></span>${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section>
@@ -24,10 +37,10 @@ const go = {
       <div class="two"><button data-go="pass">Pass and play<small>2 to 4 players, one phone</small></button><button data-go="duel">Pack duel<small>Open two packs and play</small></button></div>
       <div class="two"><button data-go="packs">Packs<small>${S.packs ? S.packs + ' to open' : PACK_PRICE + ' coins each'}</small></button><button data-go="cards">Cards and decks<small>${a} of ${b} found</small></button></div>
       ${S.learned && !S.gift ? '<button class="gift" data-go="gift">Choose a free Tall Tale<small>The strangest cards in town. One is yours to keep</small></button>' : ''}
-      <div class="two links">${S.learned ? '<button class="ghost" data-go="learn">Replay the lesson</button>' : ''}<button class="ghost" data-go="rules">All the rules</button><button class="ghost" data-go="backup">Back up my cards</button></div></section>`, 'home');
+      <div class="two links">${S.learned ? '<button class="ghost" data-go="learn">Replay the lesson</button>' : ''}<button class="ghost" data-go="rules">All the rules</button><button class="ghost" data-go="backup">Saving and backup</button></div><p class="cloud" id="cloud" role="status">${SAVED[Cloud.state][0]}</p></section>`, 'home');
   },
   welcome() {
-    view(`<section class="hero short">${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section><section class="menu"><h2>Pick a family to start with</h2><p>You keep this deck and get two packs. Next, we’ll show you how to play.</p>${FAMS.map(f => `<button class="fam ${f}" data-starter="${f}"><span class="pic">${face(f)}</span><span><b>${FAMILIES[f].name}</b>${FAMILIES[f].blurb}</span></button>`).join('')}<button class="ghost" data-go="restore">I have a backup code</button></section>`, 'home');
+    view(`<section class="hero short">${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section><section class="menu"><h2>Pick a family to start with</h2><p>You keep this deck and get two packs. Next, we’ll show you how to play.</p><p class="cloud" id="cloud" role="status">${Cloud.state === 'wait' ? 'Checking your Claude account for saved cards…' : ''}</p>${FAMS.map(f => `<button class="fam ${f}" data-starter="${f}"><span class="pic">${face(f)}</span><span><b>${FAMILIES[f].name}</b>${FAMILIES[f].blurb}</span></button>`).join('')}<button class="ghost" data-go="restore">I have a backup code</button></section>`, 'home');
   },
   learn() { last = null; Game.lesson(exit); },
   play() { setup('ai'); }, pass() { setup('pass'); },
@@ -49,19 +62,19 @@ const go = {
   cards() { collection(); }, rules() { view(top('How to play', 'home', false) + `<section class="pad rules">${rulesHTML()}</section>`); },
   async backup() {
     const code = exportCode();
-    const v = await sheet(`<h2>Back up my cards</h2><p>Your cards live on this phone only. Copy this code somewhere safe to bring them back or move to another device.</p><textarea id="code" readonly rows="4" aria-label="Backup code">${code}</textarea><button class="go" data-v="copy">Copy the code</button><button data-v="restore">Restore from a code</button><button class="ghost" data-v="x">Close</button>`);
+    const v = await sheet(`<h2>Saving and backup</h2><p>${SAVED[Cloud.state][1]}</p><p>${Cloud.state === 'off' ? 'Copy this code somewhere safe to bring your cards back or move them to another device.' : 'You don’t need this code, but it’s a spare copy of your cards and coins as they are now.'}</p><textarea id="code" readonly rows="4" aria-label="Backup code">${code}</textarea><button class="go" data-v="copy">Copy the code</button><button data-v="restore">Restore from a code</button><button class="ghost" data-v="x">Close</button>`);
     if (v === 'copy') try { await navigator.clipboard.writeText(code); toast('Copied.'); } catch { toast('Couldn’t copy. Press and hold the code to select it.'); go.backup(); }
     if (v === 'restore') go.restore();
   },
   async restore() {
-    let t = ''; const p = sheet(`<h2>Restore from a code</h2><p>This replaces the cards and coins on this phone.</p><textarea id="code-in" rows="4" aria-label="Paste your backup code"></textarea><button class="go" data-v="ok">Restore</button><button class="ghost" data-v="x">Cancel</button>`); $('#code-in').oninput = e => t = e.target.value;
+    let t = ''; const p = sheet(`<h2>Restore from a code</h2><p>This replaces the cards and coins ${Cloud.state === 'off' ? 'on this phone' : 'you have now, on all your devices'}.</p><textarea id="code-in" rows="4" aria-label="Paste your backup code"></textarea><button class="go" data-v="ok">Restore</button><button class="ghost" data-v="x">Cancel</button>`); $('#code-in').oninput = e => t = e.target.value;
     if (await p === 'ok') { if (importCode(t)) { toast('Welcome back.'); go.home(); } else toast('That code didn’t work. Check you copied all of it.'); }
   },
   resume() { const g = loadGame(); if (!Game.valid(g)) return go.home(); last = null; Game.resume(g, exit); },
 };
-async function newRules() { S.news = 0; save();
+async function newRules() { if (!S.news) return; S.news = 0; save();
   if (await sheet(`<h2>Some rules have changed</h2><ul class="log"><li><b>Bigger decks.</b> A deck is now ${DECK_SIZE} cards, and you choose how many of them are Time cards. We finished your ready decks for you with six cards, yours to keep.</li><li><b>Swap your first hand.</b> Don’t like it? Draw a new one with one card fewer.</li><li><b>Going first.</b> Nobody draws on their first turn. Everyone except the first player can start with one of their Time cards already in play.</li><li><b>Seven cards.</b> You can draw as many as you like in your turn, then choose what to discard when it ends.</li><li><b>Any card can still be an hour,</b> but face down it starts counting on your next turn.</li></ul><button class="go" data-v="x">OK</button><button class="ghost" data-v="cards">See my decks</button>`, { cls: 'mid' }) === 'cards') go.cards(); }
-async function whatsNew() { S.news = 0; save();
+async function whatsNew() { if (!S.news) return; S.news = 0; save();
   if (await sheet(`<h2>Lull plays differently now</h2><p>The clock is gone. You build up <b>Time cards</b> instead, and spend their hours on as many cards as you like each turn.</p><p>Day turns to night and everybody’s Folk turn over. Raids put lanterns out for good, and <b>Surprise</b> cards can turn a fight around.</p><p>Your cards, coins and decks are all still here. Some cards do new things.</p><button class="go" data-v="learn">Show me how it works</button><button class="ghost" data-v="x">Later</button>`, { cls: 'mid' }) === 'learn') go.learn(); }
 const hero = () => `<div class="sky">${art({ fam: 'sleep', folk: true, art: 'moon #f6eec2 #c9b26b' }, true)}</div><div class="fan">${['yawning-cat', 'moth-mother', 'bonfire-aunt'].map(id => card(CARD[id])).join('')}</div>`;
 
@@ -179,3 +192,4 @@ app.addEventListener('click', e => {
   if (d.b) return build(d.b, d.id); if (d.fam) { fam = d.fam; return $('.build') ? builder(true) : collection(true); }
 });
 go.home();
+Cloud.start({ redraw: go.home, idle: () => !!$('.page.home') && !$('.veil') && !$('.game'), status: () => { const o = $('#cloud'); if (o) o.textContent = S.started ? SAVED[Cloud.state][0] : Cloud.state === 'wait' ? 'Checking your Claude account for saved cards…' : ''; } });

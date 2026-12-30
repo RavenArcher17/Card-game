@@ -1,7 +1,7 @@
 // Everything the player keeps: coins, cards, decks. Coins are only ever earned by playing; there is no way to buy them.
 import { ALL, CARD, CARDS, DREAMERS, RARITY, STARTERS, FAMILIES, DECK_SIZE, HOURS, MAX_COPIES, maxCopies, openPack } from './cards.js';
 const KEY = 'lull.save.v1', GAME = 'lull.game.v1';
-export const PACK_PRICE = 100, LOSS_COINS = 20;
+export const PACK_PRICE = 100, LOSS_COINS = 20, RULES = 5;
 const blank = () => ({ v: 2, coins: 0, packs: 0, own: {}, moon: {}, decks: [], active: null, wins: 0, games: 0, tips: {}, learned: 0, auto: false, level: 'easy', rivals: 1, started: false, news: 0, rules: 0, gift: 0 });
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); return true; } catch { return false; } };
@@ -12,7 +12,7 @@ function clean(x) { // tolerate old or damaged saves: unknown cards are dropped,
   s.own = Object.fromEntries(Object.entries(s.own || {}).filter(([k]) => CARD[k]).map(([k, v]) => [k, Math.min(CARD[k].r === 't' ? 1 : MAX_COPIES, num(v))]));
   s.moon = Object.fromEntries(Object.entries(s.moon || {}).filter(([k, v]) => CARD[k] && v));
   s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && Array.isArray(d.cards)).map((d, i) => ({ id: String(d.id || 'd' + i), name: String(d.name || 'Deck').slice(0, 24), dreamer: CARD[d.dreamer]?.type === 'dreamer' ? d.dreamer : null, cards: d.cards.filter(c => CARD[c] && CARD[c].type !== 'dreamer'), hours: Number.isInteger(d.hours) && d.hours >= 0 && d.hours <= DECK_SIZE ? d.hours : HOURS }));
-  if (s.v !== 2) convert(s); if (s.rules !== 5) { if (s.started) { grow(s); if (s.rules !== 4) { s.news = 1; s.learned = 0; } else s.news = 2; } s.rules = 5; } // say once what has changed
+  if (s.v !== 2) convert(s); if (s.rules !== RULES) { if (s.started) { grow(s); if (s.rules !== 4) { s.news = 1; s.learned = 0; } else s.news = 2; } s.rules = RULES; } // say once what has changed
   s.rivals = [1, 2, 3].includes(s.rivals) ? s.rivals : 1;
   s.tips = s.tips && typeof s.tips === 'object' ? s.tips : {};
   return s;
@@ -32,7 +32,22 @@ function convert(s) {
   for (const id of STARTERS[fam].cards) s.own[id] = MAX_COPIES;
   const d = { id: 'n' + Date.now(), name: 'New ' + FAMILIES[fam].name, dreamer: STARTERS[fam].dreamer, cards: STARTERS[fam].cards.slice(), hours: STARTERS[fam].hours }; s.decks.unshift(d); s.active = d.id; s.learned = 0; s.news = 1;
 }
-export const save = () => write(KEY, S);
+let told = null; export const onSave = f => { told = f; };
+export const save = () => { const ok = write(KEY, S); told?.(); return ok; };
+export const tidy = x => clean(x);
+export const putSave = x => { S = clean(x); write(KEY, S); };
+/** Puts two saves together so nothing is lost. `was` is what they both started from, if we know: then what each has gained or spent since is counted once. */
+export function combine(a, was, b) {
+  const s = { ...b, ...a }, same = (x, y) => !!x && !!y && JSON.stringify([x.name, x.dreamer, x.cards, x.hours]) === JSON.stringify([y.name, y.dreamer, y.cards, y.hours]), at = (l, id) => l?.decks.find(d => d.id === id);
+  for (const k of ['coins', 'packs', 'wins', 'games']) s[k] = was ? Math.max(0, a[k] + b[k] - was[k]) : Math.max(a[k], b[k]);
+  s.own = {}; for (const id of new Set([...Object.keys(a.own), ...Object.keys(b.own)])) { const x = a.own[id] || 0, y = b.own[id] || 0; s.own[id] = Math.min(maxCopies(CARD[id]), Math.max(x, y, was ? x + y - (was.own[id] || 0) : 0)); }
+  s.moon = { ...b.moon, ...a.moon }; s.tips = { ...b.tips, ...a.tips }; s.learned = Math.max(a.learned, b.learned); s.gift = Math.max(a.gift, b.gift); s.started = a.started || b.started;
+  s.decks = []; for (const d of a.decks) { const o = at(b, d.id), w = at(was, d.id);
+    if (!o) { if (!same(d, w)) s.decks.push(d); } // the other device deleted it, unless we've changed it since
+    else if (same(d, w)) s.decks.push(o); else { s.decks.push(d); if (!same(o, d) && !same(o, w)) s.decks.push({ ...o, id: o.id + 'b', name: (o.name.slice(0, 22) + ' 2') }); } }
+  for (const o of b.decks) if (!at(a, o.id) && !same(o, at(was, o.id)) && !s.decks.some(d => same(d, o))) s.decks.push(o);
+  if (!s.decks.length) s.decks = a.decks.slice(); if (!at(s, s.active)) s.active = s.decks[0]?.id ?? null; return s;
+}
 export const saveGame = g => write(GAME, g);
 export const loadGame = () => read(GAME);
 export const maxOf = id => maxCopies(CARD[id]);

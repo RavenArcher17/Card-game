@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as E from '../app/js/engine.js';
 import * as AI from '../app/js/ai.js';
 import * as L from '../app/js/lesson.js';
+import { combine, tidy } from '../app/js/store.js';
 import { ALL, CARD, CARDS, DREAMERS, STARTERS, HOUR, HOURS, MOTH, DECK_SIZE, rules, deckIssues, openPack } from '../app/js/cards.js';
 const of = ids => ids.map(i => { assert(CARD[i], 'no card ' + i); return CARD[i]; }), H = n => Array(n).fill(HOUR);
 
@@ -112,6 +113,11 @@ for (const k of ['play', 'set', 'raid', 'block', 'pass', 'power', 'end', 'keep',
     else if (q.tap[0].startsWith('#folk')) { assert(q.tap.slice(0, -1).every(x => E.canRaid(t, 0, me.team.find(g => g.id === f(x))))); E.apply(t, { k: 'raid', j: 1, ids: q.tap.slice(0, -1).map(f) }); } else { const c = CARD[nm(q.tap[0])]; assert(E.canPlay(t, c), q.t + ' ' + c.name); play(t, c.id); } }
   assert(!script.length); const at = k => see.find(x => x.startsWith(k)); assert.match(at('Two hours'), /h 2\/2 day/); assert.match(at('Night has'), /20,20.*night/); assert.match(at('It’s day'), /20,20 h 3\/3 day/); assert.match(at('That’s how'), /20,18 h 3\/4 day/); assert.match(at('Your Dreamer'), /h 0\/4/); assert.deepEqual(names(t, 1), []); assert.deepEqual(names(t, 0), ['paper-boy', 'stairwell-ghost', 'night-watchman']); }
 
+// ---------- saves from two devices ----------
+{ const dk = (id, name, c = 'paper-boy') => ({ id, name, dreamer: 'torch-bear', cards: [c], hours: 20 }), sv = o => tidy({ v: 2, rules: 5, started: true, coins: 100, packs: 2, own: { 'paper-boy': 1 }, decks: [dk('a', 'A'), dk('b', 'B')], active: 'a', ...o }), was = sv({});
+  const x = sv({ coins: 150, packs: 1, own: { 'paper-boy': 1, 'hot-cocoa': 1 }, decks: [dk('a', 'A', 'hot-cocoa'), dk('b', 'B'), dk('c', 'C')] }), y = sv({ coins: 60, packs: 2, own: { 'paper-boy': 2 }, moon: { 'paper-boy': 1 }, decks: [dk('a', 'A', 'night-bus'), dk('d', 'D')] }), z = combine(x, was, y);
+  assert.deepEqual([z.coins, z.packs, z.own['paper-boy'], z.own['hot-cocoa'], z.moon['paper-boy']], [110, 1, 2, 1, 1], 'gained 50, spent 40'); assert.deepEqual(z.decks.map(d => d.name + d.cards[0]), ['Ahot-cocoa', 'A 2night-bus', 'Cpaper-boy', 'Dpaper-boy'], 'B was deleted, both versions of A are kept');
+  const q = combine(x, null, y); assert.deepEqual([q.coins, q.packs, q.own['paper-boy']], [150, 2, 2], 'without a shared start, the better of the two'); assert(q.decks.length === 5); assert.deepEqual(tidy(combine(was, was, y)), tidy({ ...y, active: 'a' }), 'nothing new here'); assert.equal(combine(sv({ own: { 'banana-skin': 9 } }), was, y).own['banana-skin'], CARD['banana-skin'].r === 't' ? 1 : 2); }
 // ---------- packs ----------
 { const r = E.rng(5), seen = {}; let tales = 0; for (let k = 0; k < 600; k++) { const p = openPack(r); assert.equal(new Set(p.map(x => x.id)).size, 12); assert.equal(p.filter(x => x.moonlit).length, 1); p.forEach(x => { assert.notEqual(CARD[x.id].r, 'b'); seen[x.id] = 1; }); tales += p.some(x => !x.moonlit && CARD[x.id].r === 't'); } assert.equal(Object.keys(seen).length, CARDS.length, 'every card can be found'); assert(tales > 45 && tales < 110, 'a Tall Tale in about one pack in eight: ' + tales + ' of 600'); }
 console.log(`ok: ${CARDS.length} cards and ${DREAMERS.length} Dreamers, ${G} random games, ${moves} moves`);
