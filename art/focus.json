@@ -188,4 +188,15 @@
  "wrong-time": 323,
  "yawning-cat": 340,
  "yawning-cat-night": 400,
- "yesterday-again": 370, "cloakroom-attendant-night": 335}
+ "yesterday-again": 370,
+ "cloakroom-attendant-night": 335,
+ "big-sneeze": 343,
+ "chimney-sweep-night": 314,
+ "chimney-sweep": 238,
+ "clockwork-butler-night": 175,
+ "clockwork-butler": 265,
+ "dream-catcher-night": 300,
+ "dream-catcher": 250,
+ "fire-drill": 250,
+ "hot-bulb": 360
+}
