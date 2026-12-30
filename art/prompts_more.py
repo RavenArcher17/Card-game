@@ -108,7 +108,7 @@ MORE = {
  'dust-cloud': "A huge billowing cloud of golden dust bursting from a beaten carpet, small moths tumbling in it.",
  'flock-together': "A great flock of glowing moths flying together in the shape of one enormous moth through an attic.",
  'moth-holes': "A fine old tapestry full of moth-shaped holes with golden light shining through them.",
- 'eat-the-evidence': "Still life: an almost empty attic floor with a few chewed scraps of wood, one single white piano key and a lonely piano stool, dozens of small plump moths sitting around with full bellies. No people.",
+ 'eat-the-evidence': "Three very fat fluffy moths with innocent guilty faces and huge round full bellies, sitting in a row on a bare wooden floor, crumbs and splinters of wood around them, one single white piano key lying in front of them.",
  'the-great-unravelling': "An entire velvet theatre curtain unravelling into swirling threads and thousands of moths, light pouring through behind.",
  'button-jar': "A big glass jar full of colourful buttons on a shelf, tiny moths perched on the rim, one button rolling away.",
  'silk-banner': "A proud tattered silk banner embroidered with a golden moth, carried aloft by many tiny moths.",
