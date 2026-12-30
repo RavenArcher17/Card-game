@@ -47,7 +47,7 @@ const up = (x, f) => { const base = f.z ? f.c.d : f.c.w; return x.g > base ? 'up
 function tile(i, f, aims) {
   const x = side(i, f), was = (G.seen || {})[f.id], fresh = f.n && i === G.s.turn && !E.canRaid(G.s, i, f);
   const cls = [f.c.fam, f.c.token && 'token', f.z && 'z', !f.r && 'tired', was === undefined && 'new', was !== undefined && was !== f.z && 'flipd', G.hit.includes(f.id) && 'hit', (G.sel?.id === f.id || inRaid(f.id)) && 'sel', aims.ids.has(f.id) && 'aim', G.tgt?.id === f.id && 'tgt'].filter(Boolean).join(' ');
-  return `<button class="folk ${cls}" data-id="${f.id}" ${tag(f.c, f.z)} aria-label="${esc(f.c.name)}, ${f.z ? 'asleep' : 'awake'}, Glow ${x.g}${E.isGuard(f) ? ', Guard' : ''}${f.r ? '' : ', tired'}">${face(x, up(x, f))}${f.r ? fresh ? '<em class="nw">New</em>' : '' : '<em>Tired</em>'}</button>`;
+  return `<button class="folk ${cls}" data-id="${f.id}" ${tag(f.c, f.z)} aria-label="${esc(f.c.name)}, ${f.z ? 'asleep' : 'awake'}, Glow ${x.g}${E.isGuard(f) ? ', Guard' : ''}${f.r ? '' : ', tired'}">${face(x, up(x, f))}${f.r ? fresh ? '<em class="nw">New</em>' : '' : '<em>Tired</em>'}${f.up ? `<i class="bead">+${f.up}</i>` : ''}</button>`;
 }
 const pips = q => `<span class="pips" aria-label="${q.h} of ${q.time.length} hours left">${icon.hour}<b>${q.h}</b>/${Math.max(q.h, q.time.length)}</span>`;
 /** How a player's cards are laid out: their Dreamer, Folk, tokens three to a space, and Alarms. Keepsakes have a row of their own underneath. */
@@ -79,7 +79,7 @@ function aims() {
   else if (x.k !== 'folk') { const c = x.k === 'card' ? me().hand[x.i] : me().dr; if (x.k === 'card' ? E.canPlay(G.s, c) : E.powerOk(G.s)) E.targets(G.s, c)?.list.forEach(y => y.id ? o.ids.add(y.id) : o.homes.add(y.i)); }
   return o;
 }
-const ASK = { beat: 'Tap who it beats.', flip: 'Tap a Folk to turn over.', bounce: 'Tap who goes back to hand.', tire: 'Tap who gets tired.', boost: 'Tap who gets it.', slip: 'Tap who slips.', drain: 'Tap a rival.' };
+const ASK = { beat: 'Tap who it beats.', flip: 'Tap a Folk to turn over.', bounce: 'Tap who goes back to hand.', tire: 'Tap who gets tired.', boost: 'Tap who gets it.', slip: 'Tap who slips.', drain: 'Tap a rival.', grow: 'Tap who grows.', beatTired: 'Tap who it beats.' };
 const raidOut = () => G.sel.ids.map(id => me().team.find(f => f.id === id));
 /** The text and buttons under the board: { say, go: [text, action], set, look, all }. */
 function choice() {
@@ -204,14 +204,15 @@ const about = () => sheet(`<h2>${G.s.night ? 'It’s night' : 'It’s day'}</h2>
 const dull = c => c.type === 'time' && !Object.keys(c.a).length; // a plain hour, not worth stopping for
 /** Turns engine events into entries: { h: headline, c: card, lines, lanes, quiet }. */
 function story(ev) {
-  const outp = []; let cur = null, inSky = false; const open = x => { cur = { h: '', c: null, lines: [], ...x }; outp.push(cur); return cur; }, say = t => (cur || open({})).lines.push(t);
-  const sum = (x, words) => { const e = cur || open({}), T = e.sums ||= {}, m = T[x.k + x.i] ||= { n: 0, at: e.lines.push('') - 1 }; m.n += x.n; e.lines[m.at] = words(m.n); }; // the same thing several times over is one line with the total
+  const outp = []; let cur = null, inSky = false, raid = {}; const open = x => { cur = { h: '', c: null, lines: [], ...x }; outp.push(cur); return cur; }, say = t => (cur || open(raid)).lines.push(t);
+  const sum = (x, words) => { const e = cur || open(raid), T = e.sums ||= {}, m = T[x.k + x.i] ||= { n: 0, at: e.lines.push('') - 1 }; m.n += x.n; e.lines[m.at] = words(m.n); }; // the same thing several times over is one line with the total
   for (const x of ev) { const i = x.i, nm = x.c?.name;
     if (x.k === 'play') { inSky = false; open({ i, h: `${Cap(V(i, 'play'))} ${nm}`, c: x.c, quiet: dull(x.c) }); if (dull(x.c)) cur.c = null; if (x.c.type === 'alarm') say(`It goes off at the next ${x.c.at === 'night' ? 'Nightfall' : 'Daybreak'}.`); }
     else if (x.k === 'set') open({ i, h: `${Cap(V(i, 'put'))} a card down as an hour`, quiet: true }).lines.push('That hour starts to count next turn.');
     else if (x.k === 'power') { inSky = false; open({ i, h: i === G.me ? `You use ${nm}` : `${Cap(N(i))} uses ${nm === G.names[i] ? 'their power' : nm}`, c: x.c }); }
     else if (x.k === 'turn') { inSky = false; open({ i, turn: true }); }
     else if (x.k === 'sky') { inSky = true; const t = x.night ? 'Night falls. Everyone turns over.' : 'Day breaks. Everyone turns over.'; if (cur?.c) say(`<b>${t}</b>`); else open({ h: x.night ? 'Night falls' : 'Day breaks', sky: true }); }
+    else if (x.k === 'raid') { cur = null; raid = { i, h: `${Cap(V(i, 'raid'))} ${N(x.j)}` }; } else if (x.k === 'blocks') { cur = null; raid = { i, h: `${Cap(V(i, 'block'))}` }; } // only told if something happens because of it
     else if (x.k === 'ring') open({ i, h: `${nm} goes off`, c: x.c });
     else if (x.k === 'battle') open({ i, h: `${Cap(V(i, 'raid'))} ${N(x.j)}`, lanes: x.lanes, names: x.lanes.map(l => l.a.c.name + (l.b.length ? ` (blocked by ${l.b.map(b => b.c.name).join(' and ')})` : '')).join(', ') });
     else if (x.k === 'draw') { if (cur && !cur.turn) sum(x, n => `${Cap(V(i, 'draw'))} ${many(n, 'card')}.`); else if (cur) cur.drew = x.n; }
@@ -228,6 +229,9 @@ function story(ev) {
     else if (x.k === 'hour') { if (!cur?.turn) say(`${Cap(V(i, 'get'))} ${many(x.n, 'hour')} to spend.`); }
     else if (x.k === 'boost') say(`${Cap(own(i))} ${nm} gets ${x.n < 0 ? '−' + -x.n : '+' + x.n} Glow this turn.`); else if (x.k === 'ready') say(`${Cap(own(i))} Folk aren’t tired any more, and ${i === G.me ? 'you' : 'they'} can raid again.`); else if (x.k === 'tidy') say(`${Cap(own(i))} ${nm} is swept away.`); else if (x.k === 'boostAll') sum(x, n => `All ${own(i)} Folk get +${n} Glow this turn.`);
     else if (x.k === 'moth') sum(x, n => n === 1 ? 'A Little Moth arrives.' : `${n} Little Moths arrive.`); else if (x.k === 'rescue') say(`${Cap(V(i, 'take'))} back ${nm}.`);
+    else if (x.k === 'grow') say(`${Cap(own(i))} ${nm} gets +${x.n} Glow for good.`); else if (x.k === 'growAll') sum(x, n => `All ${own(i)} Folk get +${n} Glow for good.`); else if (x.k === 'shrinkAll') sum(x, n => `All ${own(i)} Folk get −${n} Glow this turn.`);
+    else if (x.k === 'ramp') sum({ ...x, n: 1 }, n => `${Cap(V(i, 'put'))} the top ${n > 1 ? `${WORD[n] || n} cards` : 'card'} of ${i === G.me ? 'your' : 'their'} deck down as ${n > 1 ? 'hours' : 'an hour'}.`); else if (x.k === 'snatch') say(`${Cap(V(i, 'discard'))} ${nm}.`);
+    else if (x.k === 'fed') sum({ ...x, n: 1 }, n => `${Cap(V(i, 'lose'))} ${n > 1 ? `${WORD[n] || n} Little Moths` : 'a Little Moth'}.`); else if (x.k === 'tireAll') say(`All ${own(i)} Folk are tired until after their next turn.`);
     else if (x.k === 'hold') say(`<b>It stays day until ${own(i)} next turn.</b>`); else if (x.k === 'saved') say(`<b>${Cap(own(i))} ${nm} saves the last flame!</b>`);
     else if (x.k === 'rewind') say(`${x.n ? `${Cap(own(i))} Folk go back to ${i === G.me ? 'your' : 'their'} hand.` : ''}${x.moths ? ` ${Cap(own(i))} Little Moths are gone.` : ''}`.trim());
     else if (x.k === 'again') say(`<b>${Cap(V(i, 'get'))} another turn after this one!</b>`); else if (x.k === 'tire') say(`${Cap(own(i))} ${nm} is tired until after their next turn.`); else if (x.k === 'bounce') say(`${nm} goes back to ${own(i)} hand.`);

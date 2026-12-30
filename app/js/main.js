@@ -1,5 +1,5 @@
 // Every screen apart from the match itself.
-import { CARDS, CARD, DREAMERS, FAMILIES, RARITY, STARTERS, WORDS, DECK_SIZE, HOURS, DUEL_HOURS, FEW, MANY, TALE_ODDS, deckIssues, openPack } from './cards.js';
+import { CARDS, CARD, DREAMERS, FAMILIES, RARITY, STARTERS, SECONDS, WORDS, DECK_SIZE, HOURS, DUEL_HOURS, FEW, MANY, TALE_ODDS, deckIssues, openPack } from './cards.js';
 import { LEVELS } from './ai.js';
 import { S, save, owned, maxOf, mainFam, chooseStarter, buyPack, buyCard, shine, shineCost, takeGift, progress, exportCode, importCode, loadGame, saveGame, PACK_PRICE, LOSS_COINS } from './store.js';
 import { $, $$, card, back, esc, hrs, icon, ruleHTML, sheet, toast, showCard, label } from './ui.js';
@@ -8,7 +8,13 @@ import * as Game from './game.js';
 import * as Cloud from './cloud.js';
 
 const app = $('#app'), FAMS = ['lamp', 'sleep', 'clock', 'moth'];
-const view = (html, cls = '') => { app.innerHTML = `<main class="page ${cls}">${html}</main>`; scrollTo(0, 0); };
+/** Painted pictures only load when they're about to scroll into view: there are hundreds in the collection. */
+const paint = el => $$('image[data-src]', el).forEach(x => { x.setAttribute('href', x.dataset.src); x.removeAttribute('data-src'); });
+const near = window.IntersectionObserver && new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { paint(e.target); near.unobserve(e.target); } }), { rootMargin: '500px' });
+const view = (html, cls = '') => {
+  app.innerHTML = `<main class="page ${cls}">${near ? html.replaceAll('<image href=', '<image data-src=') : html}</main>`; scrollTo(0, 0);
+  if (near) { near.disconnect(); $$('image[data-src]').forEach(x => near.observe(x.closest('.card,button,div'))); }
+};
 const top = (t, to = 'home', coins = true) => `<header class="bar"><button class="sq" data-go="${to}" aria-label="Back">${icon.back}</button><h1>${t}</h1>${coins ? `<span class="coins">${icon.coin}<b>${S.coins}</b></span>` : ''}</header>`;
 const face = (fam, z) => art(CARD[{ lamp: 'choir-of-bulbs', sleep: 'yawning-cat', clock: 'snooze-button', moth: 'lamp-dancer', any: 'night-bus' }[fam]], z);
 const isMoon = id => !!S.moon[id];
@@ -31,7 +37,7 @@ const go = {
   home() {
     const got = Cloud.settle(); if (got) toast(got === 'back' ? 'Welcome back. Your cards are here.' : 'We put the cards from both your devices together.');
     if (!S.started) return go.welcome();
-    const g = loadGame(), [a, b] = progress(); if (S.news) setTimeout([, whatsNew, newRules, newSpaces][S.news] || newSpaces, 50);
+    const g = loadGame(), [a, b] = progress(); if (S.news) setTimeout([, whatsNew, newRules, newSpaces, bigger][S.news] || bigger, 50);
     view(`<section class="hero"><span class="coins">${icon.coin}<b>${S.coins}</b></span>${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section>
       <section class="menu">${Game.valid(g) ? '<button class="go" data-go="resume">Continue your game</button>' : ''}${S.learned ? '' : `<button class="${Game.valid(g) ? '' : 'go'}" data-go="learn">Learn to play<small>A guided first game. Earn 50 coins</small></button>`}<button class="${Game.valid(g) || !S.learned ? '' : 'go'}" data-go="play">Play</button>
       <div class="two"><button data-go="pass">Pass and play<small>2 to 4 players, one phone</small></button><button data-go="duel">Pack duel<small>Open two packs and play</small></button></div>
@@ -40,7 +46,7 @@ const go = {
       <div class="two links">${S.learned ? '<button class="ghost" data-go="learn">Replay the lesson</button>' : ''}<button class="ghost" data-go="rules">All the rules</button><button class="ghost" data-go="backup">Saving and backup</button></div><p class="cloud" id="cloud" role="status">${SAVED[Cloud.state][0]}</p></section>`, 'home');
   },
   welcome() {
-    view(`<section class="hero short">${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section><section class="menu"><h2>Pick a family to start with</h2><p>You keep this deck and get two packs. Next, we’ll show you how to play.</p><p class="cloud" id="cloud" role="status">${Cloud.state === 'wait' ? 'Checking your Claude account for saved cards…' : ''}</p>${FAMS.map(f => `<button class="fam ${f}" data-starter="${f}"><span class="pic">${face(f)}</span><span><b>${FAMILIES[f].name}</b>${FAMILIES[f].blurb}</span></button>`).join('')}<button class="ghost" data-go="restore">I have a backup code</button></section>`, 'home');
+    view(`<section class="hero short">${hero()}<h1>Lull</h1><p>Everyone is someone else when they’re asleep.</p></section><section class="menu"><h2>Pick a family to start with</h2><p>You keep this deck and get four packs. Next, we’ll show you how to play.</p><p class="cloud" id="cloud" role="status">${Cloud.state === 'wait' ? 'Checking your Claude account for saved cards…' : ''}</p>${FAMS.map(f => `<button class="fam ${f}" data-starter="${f}"><span class="pic">${face(f)}</span><span><b>${FAMILIES[f].name}</b>${FAMILIES[f].blurb}</span></button>`).join('')}<button class="ghost" data-go="restore">I have a backup code</button></section>`, 'home');
   },
   learn() { last = null; Game.lesson(exit); },
   play() { setup('ai'); }, pass() { setup('pass'); },
@@ -73,11 +79,14 @@ const go = {
   resume() { const g = loadGame(); if (!Game.valid(g)) return go.home(); last = null; Game.resume(g, exit); },
 };
 async function newRules() { if (!S.news) return; S.news = 0; save();
-  if (await sheet(`<h2>Some rules have changed</h2><ul class="log"><li><b>Bigger decks.</b> A deck is now ${DECK_SIZE} cards, and you choose how many of them are Time cards. We finished your ready decks for you with six cards, yours to keep.</li><li><b>Swap your first hand.</b> Don’t like it? Draw a new one with one card fewer.</li><li><b>Going first.</b> Nobody draws on their first turn. Everyone except the first player can start with one of their Time cards already in play.</li><li><b>Seven cards.</b> You can draw as many as you like in your turn, then choose what to discard when it ends.</li><li><b>More room.</b> Six Folk, four Keepsakes in their own row, and as many Little Moths as you like.</li><li><b>Six new cards</b> that beat small Folk. You have two of each.</li><li><b>Any card can still be an hour,</b> but face down it starts counting on your next turn.</li></ul><button class="go" data-v="x">OK</button><button class="ghost" data-v="cards">See my decks</button>`, { cls: 'mid' }) === 'cards') go.cards(); }
+  if (await sheet(`<h2>Some rules have changed</h2><ul class="log"><li><b>Bigger decks.</b> A deck is now ${DECK_SIZE} cards, and you choose how many of them are Time cards. We finished your ready decks for you with six cards, yours to keep.</li><li><b>Swap your first hand.</b> Don’t like it? Draw a new one with one card fewer.</li><li><b>Going first.</b> Nobody draws on their first turn. Everyone except the first player can start with one of their Time cards already in play.</li><li><b>Seven cards.</b> You can draw as many as you like in your turn, then choose what to discard when it ends.</li><li><b>More room.</b> Six Folk, four Keepsakes in their own row, and as many Little Moths as you like.</li>${MORE}<li><b>Any card can still be an hour,</b> but face down it starts counting on your next turn.</li></ul><button class="go" data-v="x">OK</button><button class="ghost" data-v="cards">See my decks</button>`, { cls: 'mid' }) === 'cards') go.cards(); }
+const MORE = '<li><b>Twice as many cards.</b> 244 to collect, with new ways to play every family. Here are ten free packs.</li><li><b>New Dreamers</b> for the families you play. They’re already yours.</li><li><b>Four new decks to borrow,</b> if you’d like to try them first.</li>';
+async function bigger() { if (!S.news) return; S.news = 0; save();
+  if (await sheet(`<h2>Twice as many cards</h2><ul class="log">${MORE}<li><b>Some Folk grow for good.</b> A small bead shows how much.</li></ul><button class="go" data-v="packs">Open my packs</button><button class="ghost" data-v="x">Later</button>`, { cls: 'mid' }) === 'packs') go.packs(); }
 async function newSpaces() { if (!S.news) return; S.news = 0; save();
-  if (await sheet(`<h2>More room at the table</h2><ul class="log"><li><b>Keepsakes have their own row,</b> with four spaces.</li><li><b>Six Folk.</b> They don’t share their spaces with anything else.</li><li><b>As many Little Moths as you like.</b> They don’t take up a space any more.</li><li><b>Six new cards</b> help the other families against a swarm: Chimney Sweep, Hot Bulb, Dream Catcher, Big Sneeze, Fire Drill and Clockwork Butler. You have two of each, ready to put in your decks.</li></ul><button class="go" data-v="x">OK</button>`, { cls: 'mid' })) go.home(); }
+  if (await sheet(`<h2>More room at the table</h2><ul class="log"><li><b>Keepsakes have their own row,</b> with four spaces.</li><li><b>Six Folk.</b> They don’t share their spaces with anything else.</li><li><b>As many Little Moths as you like.</b> They don’t take up a space any more.</li>${MORE}</ul><button class="go" data-v="x">OK</button>`, { cls: 'mid' })) go.home(); }
 async function whatsNew() { if (!S.news) return; S.news = 0; save();
-  if (await sheet(`<h2>Lull plays differently now</h2><p>The clock is gone. You build up <b>Time cards</b> instead, and spend their hours on as many cards as you like each turn.</p><p>Day turns to night and everybody’s Folk turn over. Raids put lanterns out for good, and <b>Surprise</b> cards can turn a fight around.</p><p>Your cards, coins and decks are all still here. Some cards do new things.</p><button class="go" data-v="learn">Show me how it works</button><button class="ghost" data-v="x">Later</button>`, { cls: 'mid' }) === 'learn') go.learn(); }
+  if (await sheet(`<h2>Lull plays differently now</h2><p>The clock is gone. You build up <b>Time cards</b> instead, and spend their hours on as many cards as you like each turn.</p><p>Day turns to night and everybody’s Folk turn over. Raids put lanterns out for good, and <b>Surprise</b> cards can turn a fight around.</p><p>Your cards, coins and decks are all still here, and there are ten free packs for you. Some cards do new things.</p><button class="go" data-v="learn">Show me how it works</button><button class="ghost" data-v="x">Later</button>`, { cls: 'mid' }) === 'learn') go.learn(); }
 const hero = () => `<div class="sky">${art({ fam: 'sleep', folk: true, art: 'moon #f6eec2 #c9b26b' }, true)}</div><div class="fan">${['yawning-cat', 'moth-mother', 'bonfire-aunt'].map(id => card(CARD[id])).join('')}</div>`;
 
 function exit(v) {
@@ -89,8 +98,8 @@ function exit(v) {
 const rivals = () => `<h2>How many rivals?</h2><div class="pick count" role="radiogroup" aria-label="How many rivals">${[1, 2, 3].map(k => `<button role="radio" aria-checked="${S.rivals === k}" data-rivals="${k}">${k}</button>`).join('')}</div><h2>How sharp are they?</h2>`;
 const levels = () => `<div class="pick lv" role="radiogroup" aria-label="Rival">${Object.entries(LEVELS).map(([k, l]) => `<button role="radio" aria-checked="${S.level === k}" data-level="${k}"><b>${l.name}</b><small>${l.blurb}</small><small>${icon.coin}${l.coins} for a win</small></button>`).join('')}</div>`;
 const ok = d => !deckIssues(d).length, key = d => d.dreamer + d.cards.slice().sort().join();
-const allDecks = () => [...S.decks.map(d => ({ ...d, mine: true, ok: ok(d) })), ...FAMS.map(f => ({ id: 'lend-' + f, name: FAMILIES[f].name, ...STARTERS[f], ok: true })).filter(l => !S.decks.some(d => key(d) === key(l)))];
-const deckPick = sel => `<div class="pick dk" role="radiogroup" aria-label="Deck">${allDecks().map(d => `<button role="radio" aria-checked="${d.id === sel}" data-deck="a" data-id="${esc(d.id)}" ${d.ok ? '' : 'disabled'} class="${mainFam(d.cards)}"><span class="pic">${face(mainFam(d.cards))}</span><b>${esc(d.name)}</b><small>${!d.ok ? 'Not finished' : d.mine ? 'Yours' : 'Borrowed'}</small></button>`).join('')}</div>`;
+const allDecks = () => [...S.decks.map(d => ({ ...d, mine: true, ok: ok(d) })), ...FAMS.map(f => ({ id: 'lend-' + f, name: FAMILIES[f].name, ...STARTERS[f], ok: true })), ...FAMS.map(f => ({ id: 'lend2-' + f, ...SECONDS[f], ok: true })).filter(l => !S.decks.some(d => key(d) === key(l)))];
+const deckPick = sel => `<div class="pick dk" role="radiogroup" aria-label="Deck">${allDecks().map(d => `<button role="radio" aria-checked="${d.id === sel}" data-deck="a" data-id="${esc(d.id)}" ${d.ok ? '' : 'disabled'} class="${mainFam(d.cards)}"><span class="pic">${d.id.startsWith('lend2-') ? art(CARD[d.dreamer]) : face(mainFam(d.cards))}</span><b>${esc(d.name)}</b><small>${!d.ok ? 'Not finished' : d.mine ? 'Yours' : 'Borrowed'}</small></button>`).join('')}</div>`;
 let seats = 2, seat = [];
 function setup(mode) {
   const D = allDecks().filter(d => d.ok), has = id => D.some(d => d.id === id);
@@ -100,7 +109,7 @@ function setup(mode) {
   $$('[data-seat]').forEach(x => x.onchange = () => seat[x.dataset.seat] = x.value);
 }
 /** Computer rivals: a different family each, named after their Dreamer. */
-const foes = (n, mine) => { const f = FAMS.slice().sort(() => Math.random() - .5).sort((a, b) => (a === mine) - (b === mine)).slice(0, n); return f.map(k => { const two = DREAMERS.filter(d => d.fam === k); return { dreamer: two[(Math.random() * 2) | 0], cards: STARTERS[k].cards.map(i => Math.random() < .12 ? { ...CARD[i], moon: true } : CARD[i]), hours: STARTERS[k].hours }; }); }; // rivals own a few shiny cards too
+const foes = (n, mine) => { const f = FAMS.slice().sort(() => Math.random() - .5).sort((a, b) => (a === mine) - (b === mine)).slice(0, n); return f.map(k => { const D = (Math.random() < .5 ? STARTERS : SECONDS)[k], own = DREAMERS.filter(d => d.fam === k); return { dreamer: Math.random() < .6 ? CARD[D.dreamer] : own[(Math.random() * own.length) | 0], cards: D.cards.map(i => Math.random() < .12 ? { ...CARD[i], moon: true } : CARD[i]), hours: D.hours }; }); }; // rivals own a few shiny cards too
 function begin(mode) {
   const get = id => allDecks().find(d => d.id === id);
   if (mode === 'ai') { const d = get(picks.a), n = S.rivals; if (d.mine) S.active = d.id; save(); last = () => { const F = foes(n, mainFam(d.cards)); Game.start({ decks: [real(d), ...F], mode, level: S.level, names: ['You', ...F.map(x => x.dreamer.name)] }, exit); }; }

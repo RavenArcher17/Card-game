@@ -1,10 +1,10 @@
 import * as E from './engine.js';
-const KEEP = { bright: 3, nightBright: 1.6, smallBright: 2, swift: 1.5, shelter: 2, onLight: 2, onFlip: 2, dreamy: 2, onGone: 3, echo: .5 };
+const KEEP = { bright: 3, nightBright: 1.6, smallBright: 2, swift: 1.5, shelter: 2, onLight: 2, onFlip: 2, dreamy: 2, onGone: 0, echo: .5, guardBright: 1.4, mothBright: 1, timeBright: 4, thorns: 1.6 }, OFTEN = { onGone: 1.4, onMoment: 1.2, onTime: 1.6, onRaid: 1.3 };
 // Roughly how well player i is doing, measured in cards.
 function side(s, i) {
   const q = s.p[i]; if (q.out) return -40; let v = E.lifeWorth(q.L), hold = 0;
   for (const f of q.team) { v += E.worth(s, i, f); if (s.hold !== null) v += (f.c.w - f.c.d) * .15; }
-  for (const k of q.keep) { for (const x in k.a) v += KEEP[x] || 0; if (k.a.turn) v += E.effectWorth(k.a.turn) * 2; const e = k.a.nightfall || k.a.daybreak; if (e) v += E.effectWorth(e); }
+  for (const k of q.keep) { for (const x in k.a) v += OFTEN[x] ? E.effectWorth(k.a[x]) * OFTEN[x] : KEEP[x] || 0; if (k.a.turn) v += E.effectWorth(k.a.turn) * 2; const e = k.a.nightfall || k.a.daybreak; if (e) v += E.effectWorth(e); }
   for (const c of q.al) v += E.effectWorth(c.a) * (q.keep.some(k => k.a.echo) ? 1.7 : .85) + (c.a.hushSmall ? 1 : 0);
   let tm = 0; v -= Math.max(0, q.hand.length - E.limit(s, i)) * .9; for (const c of q.hand) if (c.type === 'time') tm++; else { v += 1.25; if (c.now && c.h <= q.h) hold += .25; }
   const T = q.time.length; v += Math.min(tm, 2) * .6 + Math.min(tm, 5) * .1 + hold; for (let k = 1; k <= T; k++) v += k <= 4 ? 1.9 : k <= 7 ? 1.2 : .3;
