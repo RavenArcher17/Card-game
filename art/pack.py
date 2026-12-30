@@ -19,7 +19,7 @@ def trimmed(f): # some pictures come with a nearly black strip along the bottom:
 P, size = json.loads(open('app/js/painted.js').read().split('PAINTED = ')[1].rstrip().rstrip(';')), 0
 for name, two in sheets.items():
     have, o = [n for n in two if n in src], f'app/pics/{name}.webp'
-    if not have: continue
+    if not have or name == two[0] and name not in have: continue # a Folk waits for its day picture
     if not os.path.exists(o) or os.path.getmtime(o) < max(os.path.getmtime(src[n]) for n in have):
         s = Image.new('RGB', (688, 1344))
         for k, n in enumerate(two):
