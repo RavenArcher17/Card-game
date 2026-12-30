@@ -29,7 +29,7 @@ button:disabled{opacity:.45;cursor:default}button:active:not(:disabled){transfor
 .box{margin:-.9cqw 1.4cqw 0;border-radius:0 0 3.5cqw 3.5cqw;background:#fffaeef2;padding:1.6cqw;display:flex;align-items:center;justify-content:space-between}
 .glow,.hours{width:27cqw;height:27cqw;display:grid;place-items:center;position:relative;flex:none}.glow svg,.hours svg{position:absolute;inset:0;width:100%;height:100%}.glow span,.hours span{position:relative;font:400 16cqw/1 var(--n);color:var(--dark)}
 .card .ul,.folk .ul{text-decoration:underline;text-decoration-thickness:.12em;text-underline-offset:.1em}.card>.hours{position:absolute;z-index:2;left:1.5cqw;top:1.5cqw;width:25cqw;height:25cqw}.hours span{font-size:15.5cqw;text-shadow:0 0 1.5cqw #fff,0 0 1.5cqw #fff,0 0 1cqw #fff}
-.marks{display:flex;gap:1cqw}.marks .grd{width:15cqw;height:16cqw}.marks .kw{width:15cqw;height:15cqw;padding:2cqw}
+.marks{display:flex;gap:1cqw}.marks .grd{width:15cqw;height:16cqw}.marks .kw{width:15cqw;height:15cqw;padding:2cqw;filter:invert(.86) sepia(.3)}
 /* kinds */
 .now .type{background:linear-gradient(#d8446c,#b02850);color:#fff}.now .emb{fill:#fff}
 .t-keepsake .name,.t-keepsake .type,.t-dreamer .name,.t-dreamer .type{background:linear-gradient(#fff6d0,#f0bd4a)}.t-keepsake .emb,.t-dreamer .emb{fill:#7a4a0a}.t-dreamer .fr:after{box-shadow:inset 0 0 0 1.8cqw #e2a93b,inset 0 0 0 2.4cqw #2a1d2b88}
