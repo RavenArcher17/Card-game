@@ -281,7 +281,6 @@ Before selling cards, get advice on copyright: in some countries, pictures made 
 ## 8. What's next
 
 1. **Playtest** this version, with 2 players and with more.
-2. Finish painting the second half of the set.
-3. Print-at-home cards.
-4. Online play with friends.
-5. Set 2.
+2. Print-at-home cards.
+3. Online play with friends.
+4. Set 2.
