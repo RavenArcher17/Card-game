@@ -7,7 +7,7 @@ cards = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import 
 rest = [i for i, folk in cards if not folk]
 sheets = {i: [i, i + '-night'] for i, folk in cards if folk} | {'--'.join(rest[k:k + 2]): rest[k:k + 2] for k in range(0, len(rest), 2)}
 Y = json.load(open('art/focus.json'))  # how far down each picture its face is, out of 672, where it isn't near 290
-# Pictures packed before files were shared stay as they are, unless their card is in one of the folders given.
+# Cards packed before stay as they are, unless they are in one of the folders given.
 P, size = json.loads(open('app/js/painted.js').read().split('PAINTED = ')[1].rstrip().rstrip(';')), 0
 for name, two in sheets.items():
     have, o = [n for n in two if n in src], f'app/pics/{name}.webp'
@@ -21,5 +21,5 @@ for name, two in sheets.items():
     if name == two[0] and len(two) > 1: P[name] = [name, 0] + [Y.get(n, 290) for n in have]
     else: P |= {n: [name, two.index(n), Y.get(n, 290)] for n in have}
 with open('app/js/painted.js', 'w') as f:
-    f.write('// Made by art/pack.sh. Cards with a painted picture: the file in app/pics, its place in it (0 top, 1 bottom), and how far down the face is.\n// Folk have their night picture underneath. Older pictures are one to a file in app/art, and only have the place of the face.\nexport const PAINTED = ' + json.dumps(P) + ';\n')
+    f.write('// Made by art/pack.sh. Cards with a painted picture: the file in app/pics, its place in it (0 top, 1 bottom), and how far down the face is.\n// Folk have their night picture underneath.\nexport const PAINTED = ' + json.dumps(P) + ';\n')
 print(len(P), 'of', len(cards), 'cards;', 'packed', size // 1024, 'KB now')
