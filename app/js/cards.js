@@ -51,6 +51,8 @@ const byFamily = {
     M('u', 'Lantern Festival', 4, { light: 4, draw: 1 }, 'lanterns #ffd95a #e4572e', 'Bring a match. Bring a friend.'),
     K('u', 'Storm Lantern', 3, { onLight: { dim: 1 } }, 'lantern #ffd95a #35606b', 'Weatherproof. Mostly.'),
     K('r', 'Lamp Oil', 5, { bright: 1 }, 'oil #f3b04a #7a4a2b', 'Do not drink. Again.'),
+    F('u', 'Chimney Sweep', 4, 5, 3, { arrive: { sweep: 2 } }, 0, 'person #8d5a3b #4a3528 flat', 'Doesn’t do windows. Does everything else.'),
+    K('u', 'Hot Bulb', 3, { onLight: { sweep: 1 } }, 'bulb #ffe79a #d8423a', 'They always say they’ll only look.'),
     A('u', 'Grand Opening', 3, 'day', { light: 3, draw: 2 }, 'curtains #c4506a #ffd95a', 'Doors at eight. Bring your own chair.'),
   ],
   sleep: [
@@ -78,6 +80,8 @@ const byFamily = {
     M('c', 'Counting Sheep', 3, { beat: 4 }, 'sheep #ffffff #5b6b8a', 'Nobody has ever got past forty.'),
     K('u', 'Music Box', 3, { onFlip: { light: 1 } }, 'musicbox #c98fb2 #6b4a8a', 'Plays one tune. You know the one.'),
     K('u', 'Feather Bed', 2, { nightBright: 1 }, 'bed #f7f3ff #7d8fd6', 'Easy to get into. Easier than getting out.'),
+    F('u', 'Dream Catcher', 5, 3, 5, { sleep: { sweep: 2 } }, { guard: 1 }, 'person #e8b48c #6f7fcb bun', 'Throws the small ones back.'),
+    M('c', 'Big Sneeze', 3, { sweep: 2 }, 'pillow #f7f3ff #7d8fd6', 'Bless you. Bless everybody.'),
     A('r', 'Bedtime', 3, 'night', { hushSmall: 3 }, 'moonclock #cdd9ff #3c4a8f', 'No arguments. Teeth first.'),
   ],
   clock: [
@@ -105,6 +109,8 @@ const byFamily = {
     M('u', 'Daylight Saving', 6, { again: 1 }, 'sunclock #ffd95a #d8604c', 'Nobody knows who’s saving it, or for what.'),
     K('r', 'Pocket Watch', 3, { swift: 1 }, 'watch #f1c456 #8a5a34', 'Runs fast. So do you.'),
     K('u', 'Sundial', 2, { turn: { hour: 1 } }, 'sundial #e9dcc4 #8f7f66', 'Useless at midnight. Allegedly.'),
+    F('r', 'Clockwork Butler', 6, 5, 5, { arrive: { sweep: 2 } }, { arrive: { sweep: 2 } }, 'person #e9bd97 #2a2030 top', 'One does not care for flapping.'),
+    A('c', 'Fire Drill', 2, 'day', { sweep: 2, draw: 1 }, 'moonclock #ffb7a0 #d8423a', 'Leave in twos. Leave quickly.'),
     A('u', 'Overwound', 3, 'night', { dim: 4 }, 'spring #d79a5b #c2443a', 'One more turn won’t hurt.'),
     S('c', 'Wrong Time', 2, { bounce: 1, draw: 1 }, 'hourglass #cfe3ff #3c5a8f', 'You’re early. Come back yesterday.'),
   ],
@@ -165,7 +171,7 @@ const byFamily = {
 export const ALL = Object.entries(byFamily).flatMap(([fam, list]) => list.map(c => ({ ...c, fam, folk: c.type === 'folk' })));
 export const CARDS = ALL.filter(c => c.type !== 'dreamer' && c.r !== 'b'), DREAMERS = ALL.filter(c => c.type === 'dreamer'); // everything you can collect
 export const CARD = Object.fromEntries(ALL.map(c => [c.id, c])), HOUR = CARD['quiet-hour'];
-/** A Little Moth. It isn't a card: on paper, use a bead or any card face down. */
+/** A Little Moth. It isn't a card: on paper, use a bead or any card face down. It takes up no space. */
 export const MOTH = { id: 'little-moth', name: 'Little Moth', type: 'folk', folk: true, r: 'c', h: 0, w: 1, d: 1, a: { flutter: 1 }, z: { flutter: 1 }, fam: 'moth', art: 'moth #fff0c9 #d98a3d', say: 'Small. Determined.', token: true };
 
 // ---------- rules text ----------
@@ -173,7 +179,7 @@ const n = (k, one) => k === 1 ? 'a ' + one : k + ' ' + one + 's', cap = s => s[0
 const DO = {
   day: () => 'it becomes day', night: () => 'it becomes night', flip: () => 'turn any Folk over', bounce: () => 'send any Folk back to its owner’s hand',
   draw: k => `draw ${n(k, 'card')}`, light: k => `light ${n(k, 'lantern')}`, dim: k => `every rival loses ${n(k, 'lantern')}`, drain: k => `take ${n(k, 'lantern')} from a rival`, hour: k => `get ${n(k, 'hour')} to spend`.replace('a hour', 'an hour'),
-  beat: k => k > 50 ? 'beat any rival’s Folk' : `beat a rival’s Folk with ${k} Glow or less`, hushSmall: k => `beat everyone’s Folk with ${k} Glow or less`, tire: () => 'a rival’s Folk is tired until after their next turn',
+  beat: k => k > 50 ? 'beat any rival’s Folk' : `beat a rival’s Folk with ${k} Glow or less`, hushSmall: k => `beat everyone’s Folk with ${k} Glow or less`, sweep: k => `beat every rival’s Folk with ${k} Glow${k > 1 ? ' or less' : ''}`, tire: () => 'a rival’s Folk is tired until after their next turn',
   boost: k => `one of your Folk gets +${k} Glow this turn`, boostAll: k => `your Folk get +${k} Glow this turn`, moth: k => k === 1 ? 'a Little Moth arrives' : `${k} Little Moths arrive`, rescue: () => 'take back the last Folk you lost', again: () => 'take another turn after this one',
   slip: k => `a rival’s Folk gets −${k} Glow this turn`, pay: k => `you lose ${n(k, 'lantern')}`, turnAll: () => 'turn all your Folk over', ready: () => 'your Folk stop being tired', more: () => 'you can raid once more this turn', tidy: () => 'every rival discards their newest Keepsake',
   longDay: () => 'it becomes day and stays day until your next turn', weakest: () => 'every rival’s weakest Folk is beaten', rewind: () => 'everyone’s Folk go back to their hands',
@@ -214,9 +220,9 @@ export function rules(c) {
 // ---------- decks and packs ----------
 const pair = names => names.flatMap(x => [x, x]).map(x => { if (!CARD[x]) throw Error('no card ' + x); return x; });
 export const STARTERS = {
-  lamp: { dreamer: 'parade-marshal', cards: pair(['wick-apprentice', 'firefly-jar', 'match-seller', 'candle-twins', 'porch-sitter', 'night-watchman', 'choir-of-bulbs', 'bonfire-aunt', 'lighthouse-keeper', 'rise-and-shine', 'toast-owl', 'hush-now', 'paper-boy', 'hot-cocoa', 'someone-s-grandad']) },
-  sleep: { dreamer: 'snoring-moon', cards: pair(['pillow-thief', 'snail-in-slippers', 'yawning-cat', 'barefoot-baker', 'stairwell-ghost', 'moonlit-barber', 'quilt-giant', 'whale-in-the-attic', 'lullaby', 'counting-sheep', 'lights-out', 'lost-umbrella', 'night-mare', 'someone-s-grandad', 'paper-boy']) },
-  clock: { dreamer: 'grandmother-clock', cards: pair(['spare-cog', 'second-hand', 'cuckoo-courier', 'early-bird', 'pocket-watchdog', 'snooze-button', 'pendulum-twins', 'overtime-clerk', 'midnight-tailor', 'daylight-saving', 'egg-timer', 'overwound', 'wind-up-rhino', 'bell-ringer', 'someone-s-grandad']) },
+  lamp: { dreamer: 'parade-marshal', cards: pair(['wick-apprentice', 'firefly-jar', 'match-seller', 'candle-twins', 'porch-sitter', 'night-watchman', 'choir-of-bulbs', 'bonfire-aunt', 'lighthouse-keeper', 'rise-and-shine', 'toast-owl', 'hush-now', 'burnt-toast', 'hot-cocoa', 'chimney-sweep']) },
+  sleep: { dreamer: 'snoring-moon', cards: pair(['pillow-thief', 'snail-in-slippers', 'yawning-cat', 'barefoot-baker', 'stairwell-ghost', 'moonlit-barber', 'quilt-giant', 'whale-in-the-attic', 'lullaby', 'counting-sheep', 'lights-out', 'dream-catcher', 'night-mare', 'big-sneeze', 'paper-boy']) },
+  clock: { dreamer: 'grandmother-clock', cards: pair(['spare-cog', 'second-hand', 'cuckoo-courier', 'early-bird', 'pocket-watchdog', 'snooze-button', 'pendulum-twins', 'overtime-clerk', 'midnight-tailor', 'daylight-saving', 'egg-timer', 'overwound', 'wind-up-rhino', 'bell-ringer', 'fire-drill']) },
   moth: { dreamer: 'moth-mother', cards: pair(['curtain-crowd', 'sock-nibbler', 'coat-closet-moth', 'lost-umbrella', 'lamp-dancer', 'silk-cousins', 'sweater-critic', 'nap-committee', 'cloud-of-wings', 'sticky-fingers', 'moth-eaten-map', 'hush-now', 'button-borrower', 'sweet-tooth', 'moth-ball']) },
 };
 for (const k in STARTERS) STARTERS[k].hours = 20;

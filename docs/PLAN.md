@@ -1,6 +1,6 @@
 # LULL (working title): game plan
 
-**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 116 cards
+**Status:** fourth version of the rules (Time cards, day and night, real damage), playable in `app/` with 122 cards
 and 8 Dreamers, for 2 to 4 players. Decided so far: it should feel like a full trading card game, with big turns,
 growing power, blockers and surprises; sets can have different art and themes; packs in the app cost in-game
 coins only, never money; the phone version comes first, and every card must stay playable on paper.
@@ -36,7 +36,8 @@ may put one Time card from their hand into play. They can still add an hour on t
 1. All your Folk are ready, your hours come back (one for each Time card), and you draw two.
 2. Once a turn, add an hour: play a Time card, or put any other card face down as one. A face-down card
    doesn't give its hour until your next turn, so real Time cards are worth having.
-3. Play as many cards as you have hours for. Up to eight Folk and three Keepsakes.
+3. Play as many cards as you have hours for. Up to six Folk and four Keepsakes, each with
+   their own spaces. Little Moths don't take up a space, so there's no limit on them.
 4. Once a turn, raid one rival with any number of ready Folk. New Folk wait until your next turn. You can keep
    playing cards afterwards.
 5. Once a turn, use your Dreamer.
@@ -101,7 +102,8 @@ The match screen copies what happens with paper cards: a wooden table, a mat for
 - **Hold any card to read it up close**, whoever it belongs to and whoever's turn it is. That never changes what you had picked.
 - Each mat has the player's name, lanterns, hand (face down), Time cards, deck and discards. Tap Time cards or discards to
   look through them. The Dreamer lies first on the mat; tap your own to use it.
-- Tired cards are turned and dim. Little Moths are small tokens, three to a space.
+- Tired cards are turned and dim. Little Moths are small tokens, three to the width of a card. Keepsakes have a row of four
+  spaces under the Folk.
 - Cards shrink to fit everybody on the screen, but stop at about 82 points wide so the words stay readable. After that
   the table slides up and down, and moves by itself to whoever is playing.
 
@@ -111,15 +113,15 @@ The normal computer player, using these rules (`sim/check.sh` repeats it in unde
 
 | Question | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Wins by seat (fair share) | 48, 53 (50) | 36, 34, 30 (33) | 31, 25, 23, 21 (25) |
-| Rounds in a typical game | 9 | 10 | 12 |
+| Wins by seat (fair share) | 49, 51 (50) | 37, 38, 25 (33) | 28, 23, 26, 23 (25) |
+| Rounds in a typical game | 9 | 11 | 13 |
 | First player out, on average | round 9 | round 8 | round 8 |
-| Leader after round 3 goes on to win | 60% | 34% | 25% |
-| Leader after round 5 goes on to win | 65% | 36% | 35% |
-| Games where somebody's deck runs out | under 1% | 2% | 11% |
-| Turns that end with a discard | under 1% | 4% | 11% |
-| Starter decks: Lamp, Sleep, Clock, Moth | 51, 50, 46, 53 | 28, 32, 36, 38 | 19, 24, 25, 32 |
-| Random one-family decks, same order | 23, 54, 56, 67 | not measured | 31, 37, 22, 10 |
+| Leader after round 3 goes on to win | 57% | 38% | 30% |
+| Leader after round 5 goes on to win | 65% | 39% | 35% |
+| Games where somebody's deck runs out | under 1% | 2% | 8% |
+| Turns that end with a discard | under 1% | 2% | 5% |
+| Starter decks: Lamp, Sleep, Clock, Moth | 53, 54, 51, 42 | 32, 34, 35, 33 | 25, 18, 27, 31 |
+| Random one-family decks, same order | 27, 56, 59, 58 | not measured | not measured since the new spaces |
 
 **How the starting rules were chosen.** Share of wins for the first player, normal computer player:
 
@@ -137,6 +139,12 @@ games, where the extra hour gave the first player about 55%.
 
 Extra hours made three and four players a little more even, but the last of four needed six of them, which felt like far too
 much. One rule for every table is easier to remember, and at a bigger table the players can gang up on whoever is ahead.
+
+**Spaces.** Folk and Keepsakes used to be limited to eight and three, and Little Moths took up a Folk's space. With no
+limit on moths, Mothkin won 62% of four-player games. Instead of holding them back, the other families got cards that
+beat every rival's small Folk at once: Chimney Sweep and Hot Bulb, Big Sneeze and Dream Catcher, Fire Drill and
+Clockwork Butler. The starter decks use the first, the next two and Fire Drill. Boosted moths (Moth-Eaten Map, Nap
+Committee) can survive, so Mothkin still have an answer.
 
 **Hand limit.** It was nine at first, and hardly ever mattered. At seven, players discard about twice as often with four
 players, and the seats are just as fair.
@@ -167,8 +175,8 @@ https://playgroup.gg/commander/turn-order).
 Clockmenders and Mothkin fell behind at bigger tables because they had one Guard each and get raided from several
 sides. They have more Guards now.
 
-**Still to fix:** in random one-family decks, Mothkin win too often with two players and Lamplighters too rarely.
-With four players it's the other way round. The starter decks don't have this problem.
+**Still to fix:** in random one-family decks with two players, Lamplighters win too rarely (27%). The starter
+decks don't have this problem.
 
 **A simulator can't measure fun.** It shows the game is fair and rewards thinking. People have to say the rest.
 

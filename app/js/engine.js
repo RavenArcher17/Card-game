@@ -5,7 +5,7 @@ import { MOTH, HOUR, HOURS } from './cards.js';
 export const LIFE = { 2: 20, 3: 25, 4: 30 }; // more players, more lanterns: there are more raids to live through
 // Lanterns and cards are the same for everybody. To even out going first, nobody draws on their first turn (duo), and everyone but the first
 // player may start with a Time card from their hand in play (who, by turn order). Older saved games can still carry extra hours (extra, x).
-export const DEFAULT = { hand: 6, handMax: 7, draw: 2, open: 0, slow: true, team: 8, keep: 3, empty: 3 };
+export const DEFAULT = { hand: 6, handMax: 7, draw: 2, open: 0, slow: true, team: 6, keep: 4, empty: 3 };
 
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -76,7 +76,9 @@ function lose(s, j, n, by) { const q = s.p[j]; if (q.out || n <= 0) return; n = 
   if (!q.L) { q.out = s.turns + 1; q.team = q.team.filter(f => !f.c.token); q.disc.push(...q.team.map(f => f.c), ...q.keep, ...q.al); q.team = []; q.keep = []; q.al = []; log(s, { k: 'out', i: j }); const a = alive(s); if (a.length < 2) { s.over = true; s.winner = a.length ? a[0] : -1; } } }
 const asleep = (s, i) => s.night || keeps(s.p[i], 'dreamy') > 0; // how this player's new Folk arrive
 const fresh = (s, i, c) => ({ c, z: asleep(s, i), r: true, n: true, b: 0, s: 0, id: s.nid++ });
-function arrive(s, i, c) { const q = s.p[i]; if (q.team.length < s.c.team) { q.team.push(fresh(s, i, c)); return true; } return false; }
+/** Folk that are cards. They take up a space each; Little Moths don't, so there can be any number of them. */
+export const folk = q => q.team.reduce((n, f) => n + !f.c.token, 0);
+function arrive(s, i, c) { const q = s.p[i]; if (c.token || folk(q) < s.c.team) { q.team.push(fresh(s, i, c)); return true; } return false; }
 function beat(s, i, f) { const q = s.p[i], k = q.team.indexOf(f); if (k < 0) return; q.team.splice(k, 1); if (!f.c.token) q.disc.push(f.c); log(s, { k: 'gone', i, id: f.id, c: f.c }); if (side(f).gone) free(s, i, side(f).gone, f.c); if (!f.c.token) for (const k of q.keep) if (k.a.onGone) free(s, i, k.a.onGone, k); }
 /** Turns one Folk over. Returns what happens because of it, so that at Nightfall everybody can turn over first. */
 function turnOver(s, i, f) { const e = f.z ? f.c.z.wake : f.c.a.sleep; f.z = !f.z; log(s, { k: 'flip', i, id: f.id, c: f.c, z: f.z }); return () => { if (e) free(s, i, e, f.c); for (const k of s.p[i].keep) if (k.a.onFlip) free(s, i, k.a.onFlip, k); folks(s, i, 'onFlip'); }; }
@@ -100,6 +102,7 @@ function free(s, i, e) {
   if (e.moth) { let n = 0; for (let k = 0; k < e.moth; k++) if (arrive(s, i, MOTH)) n++; if (n) log(s, { k: 'moth', i, n }); }
   if (e.rescue) { for (let k = q.disc.length - 1; k >= 0; k--) if (q.disc[k].folk) { const c = q.disc.splice(k, 1)[0]; q.hand.push(c); log(s, { k: 'rescue', i, c }); break; } }
   if (e.hushSmall) { const hit = []; s.p.forEach((p, j) => p.team.forEach(f => glow(s, j, f) <= e.hushSmall && hit.push([j, f]))); hit.forEach(([j, f]) => beat(s, j, f)); }
+  if (e.sweep) { const hit = []; for (const j of order(s)) if (j !== i) s.p[j].team.forEach(f => glow(s, j, f) <= e.sweep && hit.push([j, f])); hit.forEach(([j, f]) => beat(s, j, f)); }
   if (e.weakest) for (const j of order(s)) if (j !== i && s.p[j].team.length) { const T = s.p[j].team, g = T.map(f => glow(s, j, f)), m = Math.min(...g); beat(s, j, T[g.lastIndexOf(m)]); } // a tie: the one that arrived last
   if (e.rewind) for (const j of order(s)) { const p = s.p[j], T = p.team; if (!T.length) continue; p.team = []; let k = 0; for (const f of T) if (!f.c.token) { p.hand.push(f.c); k++; } log(s, { k: 'rewind', i: j, n: k, moths: T.some(f => f.c.token) }); }
   if (e.turnAll) for (const go of q.team.map(f => turnOver(s, i, f))) go();
@@ -125,7 +128,7 @@ export function targets(s, card) {
 const must = c => c.type === 'moment' || c.type === 'dreamer'; // can't be used without somebody to choose
 export function canPlay(s, c) {
   const q = s.p[s.cur], t = targets(s, c); if (s.raid && !(s.raid.step === 'fight' && c.now)) return false; if (c.type === 'time') return !q.set; if (c.h > q.h) return false;
-  return c.type === 'folk' ? q.team.length < s.c.team : c.type === 'keepsake' ? q.keep.length < s.c.keep : !(must(c) && t && !t.list.length) && !(c.type === 'moment' && c.a.night && s.hold !== null) && !(s.raid && (c.a.day && !s.night || c.a.night && s.night));
+  return c.type === 'folk' ? folk(q) < s.c.team : c.type === 'keepsake' ? q.keep.length < s.c.keep : !(must(c) && t && !t.list.length) && !(c.type === 'moment' && c.a.night && s.hold !== null) && !(s.raid && (c.a.day && !s.night || c.a.night && s.night));
 }
 /** Any card can go face down as an hour, but only one card a turn can become an hour. */
 export const canSet = s => !s.raid && !s.p[s.cur].set;
@@ -229,7 +232,7 @@ export function apply(s, a) {
 }
 
 // ---------- judging Folk, for the computer players ----------
-const GOOD = { guard: .3, flutter: .7, quick: .1, heavy: .5, restless: .5, thief: .7, crowd: 1.2, aura: 1.6, twice: 1.2 }, per = e => (e.light || 0) * .45 + (e.draw || 0) * 1.6 + (e.hour || 0) * .9 + (e.moth || 0) * 1.4 + (e.dim || 0) * .6 + (e.weakest || 0) * 2.2 + (e.boostAll || 0) * .6;
+const GOOD = { guard: .3, flutter: .7, quick: .1, heavy: .5, restless: .5, thief: .7, crowd: 1.2, aura: 1.6, twice: 1.2 }, per = e => (e.light || 0) * .45 + (e.draw || 0) * 1.6 + (e.hour || 0) * .9 + (e.moth || 0) * 1.4 + (e.dim || 0) * .6 + (e.weakest || 0) * 2.2 + (e.boostAll || 0) * .6 + (e.sweep || 0) * 1.1;
 export const effectWorth = per;
 /** Roughly what a Folk is worth on the table, in cards. Both sides count, the one that's up a little more. */
 export function worth(s, i, f) {
