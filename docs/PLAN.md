@@ -65,6 +65,9 @@ lanterns equal to its Glow.
 | **Restless** | Raiding doesn't tire it |
 | **Thief** | You light every lantern it puts out |
 
+**Printed cards have one look, day or night:** one painting (the day one), with the day and night boxes the same size and
+neither one picked out. Only the card in the middle says which counts.
+
 **On paper:** sideways means tired. One card in the middle shows day or night. A coin on a Folk means it has been
 turned over by itself.
 
