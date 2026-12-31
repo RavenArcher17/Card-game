@@ -12,3 +12,4 @@ A collectible card game for 2 to 4 players, on phone and paper. *Everyone is som
 
 `node print/make.mjs OUT-FOLDER` makes PDFs of the four starter decks, the card backs, and a sheet of rules and counters.
 Print them at 100% ("Actual size"). The `-two-sided` ones have the backs in between: print on both sides, flipping on the long edge.
+If the backs come out off to one side, add `--shift=RIGHT,DOWN` in millimetres to move them.
