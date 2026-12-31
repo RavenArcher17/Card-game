@@ -227,3 +227,7 @@ CARDS = {
     'high-noon': "A grand town square clock tower at exactly midday, the blazing sun directly behind the clock face, strong golden rays, pigeons flying up.",
     'witching-hour': "A crooked clock tower at midnight under a violet crescent moon, ghostly purple light pouring from its face, bats and small spirits circling.",
 }
+
+# The back every card shares (app/pics/card-back.webp): 688 x 960, 4 steps, seed 7, with STYLE after it. The gold frame is drawn by back() in app/js/ui.js.
+BACK = ("A huge golden crescent moon with a gentle sleeping face, cradling one small glowing brass lantern that hangs from its tip, high above a sleeping crooked little town "
+        "with tiny lit windows at the bottom, swirling clouds and golden stars all around. Symmetrical, centred composition, midnight blue and violet with warm gold light, quiet and magical. ")
