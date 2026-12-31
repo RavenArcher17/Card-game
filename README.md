@@ -7,3 +7,8 @@ A collectible card game for 2 to 4 players, on phone and paper. *Everyone is som
   (`app/js/cloud.js`), in a spot only they can read. Anywhere else that part stays off.
 - `sim/` has the tests (`npm test`) and the balance simulator (`npm run sim`, or `sim/check.sh` for every player count).
 - [docs/PLAN.md](docs/PLAN.md) is the game plan and rules.
+
+## Print the starter decks
+
+`node print/make.mjs OUT-FOLDER` makes PDFs of the four starter decks, the card backs, and a sheet of rules and counters.
+Print them at 100% ("Actual size").
