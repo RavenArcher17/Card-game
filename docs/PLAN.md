@@ -38,7 +38,8 @@ may put one Time card from their hand into play. They can still add an hour on t
    doesn't give its hour until your next turn, so real Time cards are worth having.
 3. Play as many cards as you have hours for. Up to six Folk and four Keepsakes, each with
    their own spaces. Little Moths don't take up a space, so there's no limit on them.
-4. Once a turn, raid one rival with any number of ready Folk. New Folk wait until your next turn. You can keep
+4. Once a turn, raid with any number of ready Folk. They can go to different rivals, but they're all announced at the
+   same time. New Folk wait until your next turn. You can keep
    playing cards afterwards.
 5. Once a turn, use your Dreamer.
 6. When your turn ends, choose cards to discard until you have seven. There's no limit during the turn, and Deep Pockets and
@@ -46,13 +47,19 @@ may put one Time card from their hand into play. They can still add an hour on t
 
 Unspent hours stay with you for Surprises on other people's turns.
 
-**Raids:** (1) Send your Folk; they're tired until your next turn. (2) The defender chooses who blocks whom, and
-several can block one raider. Tired Folk can't block. (3) Both can play Surprises, raider first. (4) Everyone
+**Raids:** (1) Send your Folk, saying who each one raids; they're tired until your next turn. (2) Each defender, in turn
+order, chooses who blocks the raiders coming for them, and several can block one raider. Tired Folk can't block.
+(3) Everyone in the raid can play Surprises, raider first. (4) Everyone
 fights at once: a raider is beaten if its blockers' Glow adds up to its own or more, and it beats its blockers,
 weakest first, for as far as its Glow goes. Beaten Folk go to the discards. (5) Each raider nobody blocked puts out
 lanterns equal to its Glow.
 
 **Day and night:** once everybody has had a turn, the sky changes, and every Folk turns over to match.
+
+**Answering:** when somebody plays a card (not a Time card) or uses their Dreamer, anyone it affects can answer with a
+Surprise before it happens. Answers can be answered. They all happen newest first, and each goes by how things are when
+its turn comes. The phone only asks players who have a Surprise they can use, and only when the card does something to
+their Folk, their hand, the sky or a raid they're in.
 
 **Out of cards:** you can't light lanterns any more, and lose three for each card you can't draw.
 
@@ -61,8 +68,8 @@ lanterns equal to its Glow.
 | **Guard** | Has to block if it can, even when tired |
 | **Flutter** | Only Guards and other Folk with Flutter can block it |
 | **Quick** | Can raid on the turn it arrives |
-| **Heavy** | Glow left over after beating its blockers still gets through |
-| **Restless** | Raiding doesn't tire it |
+| **Heavy** | If it beats everyone blocking it, Glow left over gets through |
+| **Restless** | Raiding doesn't tire it, so it can still block |
 | **Thief** | You light every lantern it puts out |
 
 **Printed cards have one look, day or night:** one painting (the day one), with the day and night boxes the same size and
@@ -81,7 +88,7 @@ two rows in the box: the sun row counts by day and the moon row at night.
 | **Folk** | Your team |
 | **Time** | An hour every turn. Two special ones also change the sky |
 | **Moment** | Happens once |
-| **Surprise** | A Moment you can also play in the middle of a raid |
+| **Surprise** | A Moment you can also play in a raid you're in, or to answer a card that affects you |
 | **Keepsake** | Stays and keeps helping |
 | **Alarm** | Goes off at the next Nightfall or Daybreak, where everyone can see it coming |
 | **Dreamer** | Your leader, one for each deck |
@@ -264,7 +271,7 @@ so it now costs more, has less Glow, lights fewer lanterns and isn't a Guard.
 
 1. Works on paper with nothing but lanterns, a day and night marker, and a few coins.
 2. Nothing only a computer could do.
-3. On someone else's turn, the only decisions are blocking a raid and playing Surprises in it.
+3. On someone else's turn, the only decisions are blocking a raid and playing Surprises.
 4. Each side's text is short enough to read on a phone.
 
 `npm test` fails if a card breaks these. Rules text is generated from the card's data, so words and

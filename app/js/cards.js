@@ -194,8 +194,8 @@ const both = e => Object.entries(e).map(([k, v]) => DO[k](v)).join(' and ');
 const list = e => cap(Object.entries(e).filter(([k]) => DO[k]).map(([k, v]) => DO[k](v)).join(', then ')) + '.';
 /** What each keyword means, for the rules page and the full view of a card. */
 export const WORDS = {
-  Guard: 'Has to block if it can, even when it’s tired.', Flutter: 'Only Guards and other Folk with Flutter can block it.', Quick: 'Can raid on the turn it arrives.', Heavy: 'Any Glow left over after beating its blockers still gets through.',
-  Restless: 'Raiding doesn’t tire it.', Thief: 'You light every lantern it puts out.', Slippery: 'Rivals’ cards can’t choose it. They can still block it, and cards that don’t choose still work.', Surprise: 'You can also play it in the middle of a raid, on anybody’s turn, if you’re the raider or the one being raided.',
+  Guard: 'Has to block if it can, even when it’s tired.', Flutter: 'Only Guards and other Folk with Flutter can block it.', Quick: 'Can raid on the turn it arrives.', Heavy: 'If it beats everyone blocking it, any Glow left over gets through.',
+  Restless: 'Raiding doesn’t tire it, so it can still block.', Thief: 'You light every lantern it puts out.', Slippery: 'Rivals’ cards can’t choose it. They can still block it, and cards that don’t choose still work.', Surprise: 'Play it on your turn, in a raid you’re in, or to answer a rival’s card that affects you. An answer happens before the card it answers.',
 };
 const word = k => () => [k, ''];
 const lower = e => list(e).replace(/^./, x => x.toLowerCase()), when = (w, e) => `Whenever ${w}, ${lower(e)}`;
