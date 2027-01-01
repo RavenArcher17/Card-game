@@ -150,7 +150,7 @@ export function targets(s, card) {
 const must = c => c.type === 'moment' || c.type === 'dreamer'; // can't be used without somebody to choose
 export function canPlay(s, c) {
   const q = s.p[s.cur], t = targets(s, c); if (s.chain ? !c.now : s.raid && !(s.raid.step === 'fight' && c.now)) return false; if (c.type === 'time') return !q.set; if (c.h > q.h) return false;
-  return c.type === 'folk' ? folk(q) < s.c.team : c.type === 'keepsake' ? q.keep.length < s.c.keep : !(must(c) && t && !t.list.length) && !(c.type === 'moment' && c.a.night && s.hold !== null) && !((s.raid || s.chain) && (c.a.day && !s.night || c.a.night && s.night));
+  return c.type === 'folk' ? folk(q) < s.c.team : c.type === 'keepsake' ? q.keep.length < s.c.keep : !(must(c) && t && !t.list.length) && !(c.type === 'moment' && c.a.night && s.hold !== null) && !((s.raid || s.chain) && Object.keys(c.a).length === 1 && (c.a.day && !s.night || c.a.night && s.night));
 }
 /** Any card can go face down as an hour, but only one card a turn can become an hour. */
 export const canSet = s => !s.raid && !s.chain && !s.p[s.cur].set;
