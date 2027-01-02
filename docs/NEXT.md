@@ -36,3 +36,6 @@ The game is plain files with no build step, so Firebase Hosting can serve `app/`
 Needs the owner: create the Firebase project, choose its name (it is part of the address and can't be changed later), turn on Google sign-in, and save the deploy key as a GitHub secret. Keys never go in the repo or the chat.
 
 Before sharing the address widely: check the name isn't already used by another game.
+
+## Reviewing the cards
+`review/` is a page for looking through every card, marking art to redo or cards to change, and writing notes. It uses the game's own `css/`, `js/` and `pics/`, so serve those beside it. Marks are kept in the page's database, in `marks`, one document per card id.
