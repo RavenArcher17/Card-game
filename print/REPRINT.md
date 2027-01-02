@@ -7,6 +7,6 @@ whenever a card in a printed starter deck changes. Empty it once they have been 
 |---|---|---|---|
 | Parade Marshal | Lamplighters | 1 | "Once a turn" is now "Once a round" |
 | Snoring Moon | Sleepwalkers | 1 | "Once a turn" is now "Once a round" |
-| Grandmother Clock | Clockmenders | 1 | "Once a turn" is now "Once a round" |
+| Grandmother Clock | Clockmenders | 1 | Now "Once a round: Make any Folk tired or not tired." |
 | Moth Mother | Mothkin | 1 | "Once a turn" is now "Once a round" |
 | Your turn (helper card) | Every deck | 1 each, 4 in all | Raids can be split between rivals, and the Dreamer works at any time |

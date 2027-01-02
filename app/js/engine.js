@@ -136,7 +136,7 @@ function free(s, i, e, c, f) {
 }
 
 // ---------- choices ----------
-const CHOICE = ['beat', 'flip', 'bounce', 'tire', 'boost', 'slip', 'drain', 'grow', 'beatTired'];
+const CHOICE = ['beat', 'flip', 'bounce', 'tire', 'boost', 'slip', 'drain', 'grow', 'beatTired', 'nap'];
 export const effectOf = c => c.type === 'folk' ? c.a.arrive || c.z.arrive : c.type === 'moment' || c.type === 'dreamer' || c.type === 'time' ? c.a : null;
 const live = (s, c) => c.type === 'folk' ? (asleep(s, s.cur) ? c.z : c.a).arrive : effectOf(c); // what will really happen if it's played now
 /** What a card lets the deciding player choose: null, or { k, list: [{ i: player, id: Folk or undefined }] }. */
@@ -144,7 +144,7 @@ export function targets(s, card, i = s.cur) {
   const e = live(s, card); if (!e) return null; const k = CHOICE.find(k => e[k]); if (!k) return null; const out = [];
   s.p.forEach((q, j) => { if (q.out) return;
     if (k === 'drain') { if (j !== i) out.push({ i: j }); }
-    else if (k === 'boost' || k === 'grow' ? j === i : k === 'flip' || k === 'bounce' ? true : j !== i) for (const f of q.team) if ((k !== 'beat' || glow(s, j, f) <= e.beat) && (k !== 'beatTired' || !f.r) && (j === i || !has(f, 'slippery'))) out.push({ i: j, id: f.id }); });
+    else if (k === 'boost' || k === 'grow' ? j === i : k === 'flip' || k === 'bounce' || k === 'nap' ? true : j !== i) for (const f of q.team) if ((k !== 'beat' || glow(s, j, f) <= e.beat) && (k !== 'beatTired' || !f.r) && (j === i || !has(f, 'slippery'))) out.push({ i: j, id: f.id }); });
   return { k, list: out };
 }
 const must = c => c.type === 'moment' || c.type === 'dreamer'; // can't be used without somebody to choose
@@ -159,8 +159,8 @@ export const powerOk = (s, i = s.cur) => { const q = s.p[i]; if (q.out || !q.pw 
 /** Could their Dreamer change what's about to happen? Only then is it worth stopping to ask them. */
 export function handy(s, i) {
   const c = s.cur; s.cur = i; const ok = !s.c.calm && powerOk(s); s.cur = c; if (!ok) return false; const e = s.p[i].dr.a, R = s.raid, up = e.boost || e.boostAll || e.grow, turn = e.flip || e.night;
-  if (s.chain) { const x = s.chain.findLast(x => x.ask.includes(i)), y = x && (x.c.type === 'folk' ? { ...x.c.a.arrive, ...x.c.z.arrive } : x.c.a) || {}; return !!(up || turn) && !!(R || y.beat || y.sweep || y.hushSmall || y.slip || y.shrinkAll) || !!(e.slip && R) || !!(e.flip && y.flip); }
-  if (R?.step === 'block') return !!(e.moth || turn && s.p[i].team.length);
+  if (s.chain) { const x = s.chain.findLast(x => x.ask.includes(i)), y = x && (x.c.type === 'folk' ? { ...x.c.a.arrive, ...x.c.z.arrive } : x.c.a) || {}; return !!(up || turn) && !!(R || y.beat || y.sweep || y.hushSmall || y.slip || y.shrinkAll) || !!(e.slip && R) || !!(e.flip && y.flip) || !!(e.nap && y.beatTired); }
+  if (R?.step === 'block') return !!(e.moth || turn && s.p[i].team.length || e.nap && s.p[i].team.some(f => !f.r && !isGuard(f)));
   return !!R && !!(up ? i === R.i || s.p[i].team.some(f => R.b[f.id]) : turn || e.slip);
 }
 
@@ -237,7 +237,7 @@ function resolve(s, i, e, x) {
   if (!e) return; const k = CHOICE.find(k => e[k]);
   if (k && x) { const o = s.p[x.i], f = o.team.find(f => f.id === x.id);
     if (k === 'drain') { const n = Math.min(e.drain, o.L); lose(s, x.i, n, i); light(s, i, n); } else if (f) {
-      if (k === 'beat' || k === 'beatTired') beat(s, x.i, f); else if (k === 'grow') { f.up = (f.up || 0) + e.grow; log(s, { k: 'grow', i: x.i, id: f.id, c: f.c, n: e.grow }); } else if (k === 'flip') turnOver(s, x.i, f)(); else if (k === 'tire') { f.r = false; f.s = 1; log(s, { k: 'tire', i: x.i, id: f.id, c: f.c }); } else if (k === 'boost') { f.b += e.boost; log(s, { k: 'boost', i: x.i, id: f.id, c: f.c, n: e.boost }); } else if (k === 'slip') { f.b -= e.slip; log(s, { k: 'boost', i: x.i, id: f.id, c: f.c, n: -e.slip }); }
+      if (k === 'beat' || k === 'beatTired') beat(s, x.i, f); else if (k === 'grow') { f.up = (f.up || 0) + e.grow; log(s, { k: 'grow', i: x.i, id: f.id, c: f.c, n: e.grow }); } else if (k === 'flip') turnOver(s, x.i, f)(); else if (k === 'nap') { f.r = !f.r; f.s = 0; log(s, { k: 'nap', i: x.i, id: f.id, c: f.c, r: f.r }); } else if (k === 'tire') { f.r = false; f.s = 1; log(s, { k: 'tire', i: x.i, id: f.id, c: f.c }); } else if (k === 'boost') { f.b += e.boost; log(s, { k: 'boost', i: x.i, id: f.id, c: f.c, n: e.boost }); } else if (k === 'slip') { f.b -= e.slip; log(s, { k: 'boost', i: x.i, id: f.id, c: f.c, n: -e.slip }); }
       else { o.team.splice(o.team.indexOf(f), 1); if (!f.c.token) o.hand.push(f.c); log(s, { k: 'bounce', i: x.i, id: f.id, c: f.c }); } } }
   free(s, i, e);
 }

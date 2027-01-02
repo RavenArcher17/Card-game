@@ -54,7 +54,7 @@ function rank(s, r, noise, few, kind = 0) {
   if (few) { const n = {}; A = A.filter(a => !a.tg || (n[a.i ?? 'p'] = (n[a.i ?? 'p'] || 0) + 1) <= 3); }
   const q = s.p[i], again = q.raided && !E.raidsLeft(q) ? q.team.reduce((t, f) => t + (f.r ? 0 : E.glow(s, i, f)), 0) * .3 : 0; // what a second raid could be worth
   const mean = a => { const J = a.to ? [...new Set(Object.values(a.to))] : [a.j]; return Math.max(...J.map(j => s.p[j].hit)); };
-  const score = a => { if (a.k === 'end') return now; const t = after(s, a); return value(t, i) - (a.k === 'set' ? .5 : 0) - (a.k === 'raid' && !t.over ? kind * mean(a) : 0) + (a.k === 'play' && q.hand[a.i].a.more ? again : 0); };
+  const score = a => { if (a.k === 'end') return now; const t = after(s, a); if (a.k === 'power' && q.dr.a.nap && !s.raid && !s.chain && a.tg.i !== i && E.raidsLeft(q) && !t.over) return Math.max(value(t, i), ...E.actions(t).filter(x => x.k === 'raid').map(x => value(after(t, x), i))) - .3; /* worth it for the raid that comes next */ return value(t, i) - (a.k === 'set' ? .5 : 0) - (a.k === 'raid' && !t.over ? kind * mean(a) : 0) + (a.k === 'play' && q.hand[a.i].a.more ? again : 0); };
   const L = A.map(a => ({ a, v: score(a) + r() * noise })).sort((x, y) => y.v - x.v), raid = L.find(x => x.a.k === 'raid');
   if (raid && !few && noise < 1 && (L[0] === raid || L[0].a.k === 'end')) { const b = spread(s, raid, score); if (b !== raid) { L.push(b); L.sort((x, y) => y.v - x.v); } }
   return L;

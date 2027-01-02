@@ -86,7 +86,7 @@ const byFamily = {
     A('r', 'Bedtime', 3, 'night', { hushSmall: 3 }, 'moonclock #cdd9ff #3c4a8f', 'No arguments. Teeth first.'),
   ],
   clock: [
-    D('Grandmother Clock', 4, { tire: 1 }, 'tallclock #9b5f3c #ffe9c4', 'Strikes thirteen when she’s cross.'),
+    D('Grandmother Clock', 4, { nap: 1 }, 'tallclock #9b5f3c #ffe9c4', 'Strikes thirteen when she’s cross.'),
     D('Leap Day Lizard', 3, { draw: 1, dim: 2 }, 'lizard #6fb56a #f3d35c', 'Six years old. Has been for ages.'),
     F('c', 'Spare Cog', 1, 1, 1, { turn: { hour: 1 } }, { turn: { hour: 1 } }, 'cog #d79a5b #8a5a34', 'Left over. Nobody knows from what.'),
     F('c', 'Egg Timer', 1, 2, 2, { gone: { dim: 3 } }, { gone: { dim: 3 } }, 'timer #ffe9d1 #e05d4b', 'Soft-boiled. Hard-hearted.'),
@@ -181,7 +181,7 @@ const n = (k, one) => k === 1 ? 'a ' + one : k + ' ' + one + 's', cap = s => s[0
 const DO = {
   day: () => 'it becomes day', night: () => 'it becomes night', flip: () => 'turn any Folk over', bounce: () => 'send any Folk back to its owner’s hand',
   draw: k => `draw ${n(k, 'card')}`, light: k => `light ${n(k, 'lantern')}`, dim: k => `every rival loses ${n(k, 'lantern')}`, drain: k => `take ${n(k, 'lantern')} from a rival`, hour: k => `get ${n(k, 'hour')} to spend`.replace('a hour', 'an hour'),
-  beat: k => k > 50 ? 'beat any rival’s Folk' : `beat a rival’s Folk with ${k} Glow or less`, hushSmall: k => `beat everyone’s Folk with ${k} Glow or less`, sweep: k => `beat every rival’s Folk with ${k} Glow or less`, tire: () => 'a rival’s Folk is tired until after their next turn',
+  beat: k => k > 50 ? 'beat any rival’s Folk' : `beat a rival’s Folk with ${k} Glow or less`, hushSmall: k => `beat everyone’s Folk with ${k} Glow or less`, sweep: k => `beat every rival’s Folk with ${k} Glow or less`, tire: () => 'a rival’s Folk is tired until after their next turn', nap: () => 'make any Folk tired or not tired',
   boost: k => `one of your Folk gets +${k} Glow this turn`, boostAll: k => `your Folk get +${k} Glow this turn`, moth: k => k === 1 ? 'a Little Moth arrives' : `${k} Little Moths arrive`, rescue: k => k > 1 ? `take back the last ${k} Folk you lost` : 'take back the last Folk you lost', recall: () => 'take back the last Moment you used', again: () => 'take another turn after this one',
   slip: k => `a rival’s Folk gets −${k} Glow this turn`, pay: k => `you lose ${n(k, 'lantern')}`, turnAll: () => 'turn all your Folk over', ready: () => 'your Folk stop being tired', more: () => 'you can raid once more this turn', tidy: () => 'every rival discards their newest Keepsake',
   grow: k => `one of your Folk gets +${k} Glow for good`, swell: k => `this Folk gets +${k} Glow for good`, growAll: k => `your Folk get +${k} Glow for good`, beatTired: () => 'beat a rival’s tired Folk', ramp: k => k > 1 ? `put the top ${k} cards of your deck face down as hours` : 'put the top card of your deck face down as an hour',
