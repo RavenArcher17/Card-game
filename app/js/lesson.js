@@ -10,7 +10,7 @@ const DECKS = [
   { dreamer: 'leap-day-lizard', cards: ['night-bus', Q, 'paper-boy', 'pendulum-twins', Q, 'someone-s-grandad', 'spare-cog', Q, 'early-bird', 'pocket-watchdog', Q, 'cuckoo-courier', 'paper-boy', Q, 'pendulum-twins', 'match-seller', Q, 'overtime-clerk', 'lost-umbrella', Q, 'early-bird', 'pocket-watchdog', Q, 'snooze-button', 'cuckoo-courier', Q, 'pendulum-twins', 'spare-cog', Q, 'paper-boy', 'lost-umbrella', Q] },
 ];
 export function setup() {
-  const s = newGame(DECKS.map(d => ({ dreamer: CARD[d.dreamer], cards: [] })), rng(7), { first: 0, ev: [], deal: false });
+  const s = newGame(DECKS.map(d => ({ dreamer: CARD[d.dreamer], cards: [] })), rng(7), { first: 0, ev: [], deal: false, calm: true });
   s.p.forEach((q, i) => { q.hand = of(HANDS[i]); q.deck = of(DECKS[i].cards); q.dn = q.deck.length; q.time = [CARD[Q]]; q.x = 0; q.h = i ? 0 : 1; }); s.ev = []; return s;
 }
 export const RIVAL = [['time'], ['play', 'match-seller'], ['end'], ['time'], ['play', 'someone-s-grandad'], ['raid', 'match-seller'], ['end'], ['block', 'someone-s-grandad', 'paper-boy']];
@@ -32,5 +32,5 @@ export const STEPS = [
   { mine: 1, tap: ['#sur:hot-cocoa', '#tg:paper-boy', '#s-go'], t: 'Time for a Surprise', say: ['Grandad has 4 Glow, so your Paper Boy is about to lose. But you kept some hours. Surprise cards can be played in the middle of a raid. Tap Hot Cocoa.', 'Give it to the Paper Boy.', 'Now he has 6 Glow, and he wins. Tap Play.'] },
   { mine: 1, at: '#seat:1', t: 'That’s how it’s done', say: 'Grandad is beaten, and the Ghost got through and put out 2 lanterns. Your raiders are tired now, so they can’t block until your next turn.' },
   { tap: ['#card:night-watchman', '#g-go'], t: 'Guard the door', say: ['You can keep playing after a raid. The shield means Guard: a Guard always has to block. Tap the Night Watchman.', 'You have exactly 3 hours left. Tap Play.'] },
-  { at: '#g-power', t: 'Your Dreamer', say: 'Every deck has a leader with a power you can use once a turn. The Parade Marshal costs 2 hours and gives one of your Folk +2 Glow.' },
+  { at: '#g-power', t: 'Your Dreamer', say: 'Every deck has a leader with a power you can use once a round, even on a rival’s turn. The Parade Marshal costs 2 hours and gives one of your Folk +2 Glow.' },
 ];

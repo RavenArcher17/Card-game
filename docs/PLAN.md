@@ -41,11 +41,12 @@ may put one Time card from their hand into play. They can still add an hour on t
 4. Once a turn, raid with any number of ready Folk. They can go to different rivals, but they're all announced at the
    same time. New Folk wait until your next turn. You can keep
    playing cards afterwards.
-5. Once a turn, use your Dreamer.
+5. Once a round, use your Dreamer. This can be at any time, on anybody's turn: in between, before you choose
+   blockers, in the fight, or as an answer. It comes back when your next turn starts.
 6. When your turn ends, choose cards to discard until you have seven. There's no limit during the turn, and Deep Pockets and
    the Cloakroom Attendant let you keep more.
 
-Unspent hours stay with you for Surprises on other people's turns.
+Unspent hours stay with you for Surprises and your Dreamer on other people's turns.
 
 **Raids:** (1) Send your Folk, saying who each one raids; they're tired until your next turn. (2) Each defender, in turn
 order, chooses who blocks the raiders coming for them, and several can block one raider. Tired Folk can't block.

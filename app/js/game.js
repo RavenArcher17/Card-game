@@ -65,7 +65,7 @@ function home(i, aims) {
   const groups = []; for (let k = 0; k < moths.length; k += 3) groups.push(`<div class="trio">${moths.slice(k, k + 3).map(f => tile(i, f, aims)).join('')}</div>`);
   const kept = (c, k) => `<button class="kept ${c.type}" data-keep="${i}-${k}" ${tag(c)} aria-label="${esc(label(c))}">${card(c, { size: 'tb', moon: c.moon })}</button>`, S = G.s.c.keep, shelf = q.keep.length || my ? `<div class="shelf ${q.keep.length ? '' : 'bare'}" aria-label="Keepsakes: ${q.keep.length} of ${S}">${q.keep.length ? '' : '<span>Keepsakes</span>'}${q.keep.map(kept).join('')}${'<i></i>'.repeat(Math.max(0, S - q.keep.length))}</div>` : '';
   return `<section class="house ${my ? 'mine' : ''} ${G.s.turn === i && !G.s.over ? 'turn' : ''} ${q.out ? 'out' : ''}" data-mat="${i}" style="--c:${COLORS[i]}"><div class="rail"><button class="plate ${cls}" data-seat="${i}" aria-label="${tell}"><b class="nm ${name.length > 9 ? 'lg' : ''}">${name}</b><span class="lt">${icon.lantern}<b>${q.L}</b></span>${my || q.out ? '' : `<span class="fanned">${'<i></i>'.repeat(Math.min(q.hand.length, 7))}<b>${q.hand.length}</b></span>`}</button>${q.out ? '<p>All their lanterns are out.</p>' : `<button class="hourz" data-pile="${i}-time" aria-label="${q.h} of ${q.time.length} hours left. See the Time cards"><span>${[...Array(Math.min(H, 7))].map((_, k, l) => `<i class="${k < Math.ceil(q.h * l.length / H) ? '' : 'off'}"></i>`).join('')}</span>${pips(q)}</button><span class="deck" aria-label="${q.dn} cards left in the deck"><i></i><b>${q.dn}</b></span><button class="disc" data-pile="${i}-disc" aria-label="Discards: ${q.disc.length}. See them">${top ? `<i>${art(top, false)}</i>` : '<i class="no"></i>'}<b>${q.disc.length}</b></button>`}</div>${q.out ? '' : `
-    <div class="mat"><button class="who ${cls} ${pw ? 'sel' : ''} ${my && (!q.pw || q.h < q.dr.h) ? 'used' : ''}" data-home="${i}" ${my ? 'id="g-power"' : ''} ${tag(q.dr)} aria-label="${tell}. Dreamer: ${esc(label(q.dr))}">${card(q.dr, { size: 'tb', moon: q.dr.moon })}${!q.pw ? '<em>Used</em>' : ''}</button>${q.team.filter(f => !f.c.token).map(f => tile(i, f, aims)).join('')}${groups.join('')}${q.al.map((c, k) => kept(c, q.keep.length + k)).join('')}${q.team.length + q.al.length ? '' : `<p>${my ? 'Your Folk will lie here.' : 'Nobody home.'}</p>`}</div>${shelf}`}</section>`;
+    <div class="mat"><button class="who ${cls} ${pw ? 'sel' : ''} ${my && (!q.pw || q.h < q.dr.h) ? 'used' : ''}" data-home="${i}" ${my ? 'id="g-power"' : ''} ${tag(q.dr)} aria-label="${tell}. Dreamer: ${esc(label(q.dr))}">${card(q.dr, { size: 'tb', moon: q.dr.moon })}${!q.pw ? '<em>Used</em>' : my && G.want ? '<em class="nw">Next</em>' : ''}</button>${q.team.filter(f => !f.c.token).map(f => tile(i, f, aims)).join('')}${groups.join('')}${q.al.map((c, k) => kept(c, q.keep.length + k)).join('')}${q.team.length + q.al.length ? '' : `<p>${my ? 'Your Folk will lie here.' : 'Nobody home.'}</p>`}</div>${shelf}`}</section>`;
 }
 /** A pile of cards spread out to look through. */
 async function pile(i, k) {
@@ -93,13 +93,13 @@ function choice() {
     return { say: `${J.map(part).join(' ')} ${E.raidsLeft(q) > 1 ? 'You can raid twice this turn.' : q.raided ? 'This is your second raid this turn.' : many && all ? 'Tap more Folk to send them to anyone you like.' : 'You can raid once a turn.'}`, go: ['Raid!', { k: 'raid', to: { ...x.to } }], all, look: only };
   }
   const pw = x.k === 'power', c = pw ? q.dr : q.hand[x.i], t = E.targets(s, c), text = ruleHTML(c) || `<i class="say">${c.say}</i>`, set = !pw && c.type !== 'time' && E.canSet(s) ? { k: 'set', i: x.i } : null;
-  if (pw && !E.powerOk(s)) return { say: `${text} <b>${!q.pw ? 'Used. It’s back next turn.' : q.h < c.h ? `It costs ${hrs(c.h)}. You have ${q.h}.` : 'You can’t use this right now.'}</b>`, look: c };
+  if (pw && !E.powerOk(s)) return { say: `${text} <b>${!q.pw ? 'Used. It’s back when your next turn starts.' : q.h < c.h ? `It costs ${hrs(c.h)}. You have ${q.h}.` : 'You can’t use this right now.'}</b>`, look: c };
   if (!pw && !E.canPlay(s, c)) return { say: `${text} <b>${c.type === 'time' ? 'You’ve already added an hour this turn.' : q.h < c.h ? `Costs ${hrs(c.h)}. You have ${q.h}.` : c.folk ? `You already have ${WORD[s.c.team]} Folk.` : c.type === 'keepsake' ? `You already have ${WORD[s.c.keep]} Keepsakes.` : s.hold !== null && c.a.night ? 'It has to stay day for now.' : 'There’s nobody to use it on.'}</b>`, set, look: c };
   const need = t?.list.length && !T;
   return { say: `${text}${need ? ` <b>${ASK[t.k]}</b>` : ''}`, go: need ? null : [c.type === 'time' ? 'Add hour' : `${pw ? 'Use' : 'Play'} · ${c.h}h`, pw ? { k: 'power', tg: T } : { k: 'play', i: x.i, tg: T }], set, look: c };
 }
 function hint() {
-  const s = G.s, q = me(), nt = G.note ? `<span class="note">${G.note}</span>` : ''; if (s.over) return ''; if (s.cur !== G.me || G.busy) return G.mode === 'pass' ? nt : s.cur === G.me ? nt : `${Cap(N(s.cur))} is thinking…`;
+  const s = G.s, q = me(), nt = G.note ? `<span class="note">${G.note}</span>` : ''; if (s.over) return ''; if (s.cur !== G.me || G.busy) return G.mode === 'pass' ? nt : s.cur === G.me ? nt : `${Cap(N(s.cur))} is thinking…${!G.lesson && !G.want && E.powerOk(s, G.me) ? ' Tap your Dreamer to step in.' : ''}`;
   const time = !q.set && q.hand.some(c => c.type === 'time'), can = q.hand.some(c => c.type !== 'time' && E.canPlay(s, c)), go = E.raidsLeft(q) && E.raiders(s).length;
   const over = q.hand.length - E.limit(s, G.me);
   return `${nt}<b>Your turn.</b> ${over > 0 ? `You have ${q.hand.length} cards, so you’ll discard ${over} when your turn ends. ` : ''}${time ? 'Play a Time card first, to have more hours to spend.' : can && go ? 'Play cards, or tap your Folk to raid.' : can ? 'You can still play a card.' : go ? 'Tap your Folk to send them raiding.' : 'Nothing left to do? End your turn.'}`;
@@ -153,26 +153,29 @@ function dropTap(e) {
   if (e.target.closest('#h-drop')) return o.length === G.s.drop && act(o.slice().sort((a, b) => b - a).map(i => ({ k: 'drop', i }))); // from the back, so the places of the others don't move
   if (k) return read(k); if (!h) return; const i = +h.dataset.i; if (o.includes(i)) o.splice(o.indexOf(i), 1); else { if (o.length === G.s.drop) o.shift(); o.push(i); } render();
 }
-const total = (X, j) => Math.min(G.s.p[j].L, X.filter(x => x.j === j).reduce((t, x) => t + x.dmg, 0));
-const harm = (X, j) => { const n = total(X, j), v = V(j, 'lose', 'loses'); return !n ? 'No lanterns are lost.' : n >= G.s.p[j].L ? `${Cap(V(j, 'lose', 'loses'))} every lantern${j === G.me ? '!' : '.'}` : `${Cap(v)} ${many(n, 'lantern')}, leaving ${G.s.p[j].L - n}.`; };
+const total = (X, j, s = G.s) => Math.min(s.p[j].L, X.filter(x => x.j === j).reduce((t, x) => t + x.dmg, 0));
+const harm = (X, j, s = G.s) => { const n = total(X, j, s), v = V(j, 'lose', 'loses'); return !n ? 'No lanterns are lost.' : n >= s.p[j].L ? `${Cap(V(j, 'lose', 'loses'))} every lantern${j === G.me ? '!' : '.'}` : `${Cap(v)} ${many(n, 'lantern')}, leaving ${s.p[j].L - n}.`; };
 function blockHTML(s, i, j) {
   const D = G.def ||= { b: E.autoBlock(s, -5) }, can = E.blockers(s), ids = E.aimed(s, j).map(f => f.id), rest = s.raid.b; if (!G.def.init) { D.init = 1; for (const k in D.b) if (!E.isGuard(can.find(f => f.id === +k))) delete D.b[k]; }
   const taken = Object.values(D.b); D.on ??= ids.find(x => !taken.includes(x)) ?? ids[0]; s.raid.b = { ...rest, ...D.b }; const X = now3(s).filter(x => x.j === j); s.raid.b = rest; const bad = E.blockIssue(s, D.b), R = s.p[i].team.find(f => f.id === D.on);
-  return `<div class="dt"><h3>${esc(G.names[i])} raids you!</h3><p>${ids.length > 1 ? 'Tap a raider, then tap who blocks it. ' : 'Tap who blocks. '}Two can block together.${s.raid.js.length > 1 ? ` ${Cap(list(s.raid.js.filter(x => x !== j).map(N)))} ${s.raid.js.length > 2 ? 'are' : 'is'} being raided too.` : ''}</p></div>${lanes(X, D.on)}<p class="tally ${bad ? 'bad' : ''}">${bad || harm(X, j)}</p>
-    <h4>Your Folk who can block</h4><div class="team">${can.map(f => { const x = side(j, f), on = D.b[f.id]; return `<button class="folk ${f.c.fam} ${f.z ? 'z' : ''} ${on ? 'used' : ''} ${!on && !E.canBlock(f, R) ? 'cannot' : ''}" data-bl="${f.id}" ${tag(f.c, f.z)} aria-label="${esc(f.c.name)}, Glow ${x.g}${on ? ', blocking' : ''}">${face(x, up(x, f))}${on ? '<em>Blocking</em>' : ''}</button>`; }).join('')}</div>
-    <div class="two"><button id="b-auto">Choose for me</button><button class="go" id="b-done" ${bad ? 'disabled' : ''}>${taken.length ? 'Block' : 'Let them in'}</button></div>`;
+  if (D.pick === 'dr') { const { c, t, need, html } = surprises(s, D); return `<div class="dt"><h3>${c.name}</h3><p>${ruleHTML(c)} Then you’ll choose who blocks.</p></div>${lanes(X)}<p class="tally">${need ? ASK[t.k] : ''}</p>${html('')}`; }
+  return `<div class="dt"><h3>${esc(G.names[i])} raids you!</h3><p>${!can.length ? 'You have nobody who can block.' : `${ids.length > 1 ? 'Tap a raider, then tap who blocks it. ' : 'Tap who blocks. '}Two can block together.`}${s.raid.js.length > 1 ? ` ${Cap(list(s.raid.js.filter(x => x !== j).map(N)))} ${s.raid.js.length > 2 ? 'are' : 'is'} being raided too.` : ''}</p></div>${lanes(X, can.length ? D.on : undefined)}<p class="tally ${bad ? 'bad' : ''}">${bad || harm(X, j)}</p>
+    ${can.length ? '<h4>Your Folk who can block</h4>' : ''}<div class="team">${can.map(f => { const x = side(j, f), on = D.b[f.id]; return `<button class="folk ${f.c.fam} ${f.z ? 'z' : ''} ${on ? 'used' : ''} ${!on && !E.canBlock(f, R) ? 'cannot' : ''}" data-bl="${f.id}" ${tag(f.c, f.z)} aria-label="${esc(f.c.name)}, Glow ${x.g}${on ? ', blocking' : ''}">${face(x, up(x, f))}${on ? '<em>Blocking</em>' : ''}</button>`; }).join('')}</div>${!G.lesson && E.powerOk(s) ? `<button id="b-dr">Use ${me().dr.name} first · ${me().dr.h}h</button>` : ''}
+    <div class="two">${can.length ? '<button id="b-auto">Choose for me</button>' : ''}<button class="go" id="b-done" ${can.length ? '' : 'style="grid-column:1/-1"'} ${bad ? 'disabled' : ''}>${taken.length ? 'Block' : 'Let them in'}</button></div>`;
 }
-/** The Surprises you could play now, or whoever you could use the one you've picked on. */
+/** What you've picked in a panel, as an action. 'dr' is your Dreamer. */
+const using = D => D.pick === 'dr' ? { k: 'power', tg: D.tg || null } : { k: 'play', i: D.pick, tg: D.tg || null };
+/** The Surprises you could play now and your Dreamer, or whoever you could use the one you've picked on. */
 function surprises(s, D) {
-  const q = me(), c = D.pick !== undefined ? q.hand[D.pick] : null, t = c && E.targets(s, c), need = !!(t?.list.length && !D.tg), H = q.hand.map((c, k) => ({ c, k })).filter(x => x.c.now && E.canPlay(s, x.c));
-  const html = pass => `${need ? `<div class="team">${t.list.map(({ i: o, id }) => { const f = find(id).f; return `<button class="folk ${f.c.fam} ${f.z ? 'z' : ''}" data-tg="${id}" ${tag(f.c, f.z)} style="--o:${COLORS[o]}" aria-label="${esc(own(o))} ${esc(f.c.name)}">${face(side(o, f))}<em class="nw">${o === G.me ? 'Yours' : esc(G.names[o].split(' ')[0])}</em></button>`; }).join('')}</div>` : `<h4>You have ${hrs(q.h)} left</h4><div class="surs">${H.map(({ c, k }) => `<button class="${D.pick === k ? 'sel' : ''}" data-sur="${k}" data-sid="${c.id}" ${tag(c)} aria-label="${esc(label(c))}">${card(c, { size: 'tb', moon: c.moon, night: s.night })}</button>`).join('')}</div>`}
-    <div class="two">${c ? `<button id="s-back">Back</button><button class="go" id="s-go" ${need ? 'disabled' : ''}>Play · ${c.h}h</button>` : `<button class="go" id="s-pass" style="grid-column:1/-1">${pass}</button>`}</div>`;
-  return { c, t, need, html };
+  const q = me(), dr = !G.lesson && E.powerOk(s), c = D.pick === 'dr' ? q.dr : D.pick !== undefined ? q.hand[D.pick] : null, t = c && E.targets(s, c), need = !!(t?.list.length && !D.tg), H = q.hand.map((c, k) => ({ c, k })).filter(x => x.c.now && E.canPlay(s, x.c)), what = [H.length && 'a Surprise', dr && 'your Dreamer'].filter(Boolean).join(' or '); if (dr) H.push({ c: q.dr, k: 'dr' });
+  const html = pass => `${need ? `<div class="team">${t.list.map(({ i: o, id }) => { if (!id) return `<button data-th="${o}" style="border-color:${COLORS[o]}">${esc(G.names[o])} ${icon.lantern}${s.p[o].L}</button>`; const f = find(id).f; return `<button class="folk ${f.c.fam} ${f.z ? 'z' : ''}" data-tg="${id}" ${tag(f.c, f.z)} style="--o:${COLORS[o]}" aria-label="${esc(own(o))} ${esc(f.c.name)}">${face(side(o, f))}<em class="nw">${o === G.me ? 'Yours' : esc(G.names[o].split(' ')[0])}</em></button>`; }).join('')}</div>` : `<h4>You have ${hrs(q.h)} left</h4><div class="surs">${H.map(({ c, k }) => `<button class="${D.pick === k ? 'sel' : ''}" data-sur="${k}" data-sid="${c.id}" ${tag(c)} aria-label="${esc(label(c))}">${card(c, { size: 'tb', moon: c.moon, night: s.night })}</button>`).join('')}</div>`}
+    <div class="two">${c ? `<button id="s-back">Back</button><button class="go" id="s-go" ${need ? 'disabled' : ''}>${D.pick === 'dr' ? 'Use' : 'Play'} · ${c.h}h</button>` : `<button class="go" id="s-pass" style="grid-column:1/-1">${pass}</button>`}</div>`;
+  return { c, t, need, html, what };
 }
 function reactHTML(s, i) { // the fight is about to happen
-  const D = G.def ||= {}, { c, t, need, html } = surprises(s, D), js = s.raid.js; let X = now3(s), sky = s.night;
-  if (c && !need) { const z = E.clone(s); E.apply(z, { k: 'play', i: D.pick, tg: D.tg || null, hold: true }); if (z.raid) { X = now3(z); sky = z.night; } }
-  return `<div class="dt"><h3>${c ? c.name : `${i === G.me ? 'You raid' : esc(G.names[i]) + ' raids'} ${list(js.map(N))}`}</h3><p>${c ? ruleHTML(c) : 'Play a Surprise before they fight?'}</p></div>${lanes(X)}<p class="tally">${c && !need ? sky === s.night ? 'With this: ' : sky ? 'It’ll be night. ' : 'It’ll be day. ' : ''}${need ? ASK[t.k] : js.filter(j => js.length < 2 || total(X, j)).map(j => harm(X, j)).join(' ') || 'No lanterns are lost.'}</p>${html('Let them fight')}`;
+  const D = G.def ||= {}, { c, t, need, html, what } = surprises(s, D), js = s.raid.js; let X = now3(s), sky = s.night, by = s;
+  if (c && !need) { const z = E.clone(s); E.apply(z, { ...using(D), hold: true }); if (z.raid) { X = now3(z); sky = z.night; by = z; } }
+  return `<div class="dt"><h3>${c ? c.name : `${i === G.me ? 'You raid' : esc(G.names[i]) + ' raids'} ${list(js.map(N))}`}</h3><p>${c ? ruleHTML(c) : `Use ${what} before they fight?`}</p></div>${lanes(X)}<p class="tally">${c && !need ? sky === s.night ? 'With this: ' : sky ? 'It’ll be night. ' : 'It’ll be day. ' : ''}${need ? ASK[t.k] : js.filter(j => js.length < 2 || total(X, j, by)).map(j => harm(X, j, by)).join(' ') || 'No lanterns are lost.'}</p>${html('Let them fight')}`;
 }
 /** The card you're being asked to answer: the newest one you still can. */
 const waiting = s => s.chain.findLast(x => x.ask.includes(G.me)) || s.chain.at(-1);
@@ -180,13 +183,14 @@ const SHOWN = ['happens', 'sky', 'gone', 'bounce', 'tire', 'tireAll', 'rewind', 
 /** What would happen if nobody did anything else. Only what everybody could work out: never what's in a hand or a deck. */
 function foretell(s, a) { const z = E.clone(s); z.ev = []; E.apply(z, { ...a, hold: true }); return { z, down: z.ev.some(x => x.k === 'gone'), say: story(z.ev.filter(x => SHOWN.includes(x.k))).flatMap(e => e.lines).filter(Boolean).join(' ') || 'Nobody is beaten.' }; }
 function answerHTML(s) { // somebody has played a card that touches you, and it hasn't happened yet
-  const D = G.def ||= {}, x = waiting(s), { c, t, need, html } = surprises(s, D), who = f => f && `on ${own(f.i)} ${f.f.c.name}`, F = need ? null : foretell(s, c ? { k: 'play', i: D.pick, tg: D.tg || null } : { k: 'pass' }), say = V(x.i, x.pw ? 'use' : 'play'), safe = F && c && !F.down && F.say !== 'Nobody is beaten.' && foretell(s, { k: 'pass' }).down ? ' Nobody is beaten.' : '';
-  return `<div class="dt"><h3>${c ? c.name : `${Cap(say)} ${x.pw && x.c.name === G.names[x.i] ? 'their power' : x.c.name}`}</h3><p>${c ? ruleHTML(c) : `${x.tg?.id ? `${Cap(who(find(x.tg.id)))}. ` : ''}${s.chain.length > 1 ? 'These will happen from left to right. Add another Surprise in front?' : 'Answer with a Surprise? Yours will happen first.'}`}</p></div>
+  const D = G.def ||= {}, x = waiting(s), { c, t, need, html, what } = surprises(s, D), who = f => f && `on ${own(f.i)} ${f.f.c.name}`, F = need ? null : foretell(s, c ? using(D) : { k: 'pass' }), say = V(x.i, x.pw ? 'use' : 'play'), safe = F && c && !F.down && F.say !== 'Nobody is beaten.' && foretell(s, { k: 'pass' }).down ? ' Nobody is beaten.' : '';
+  return `<div class="dt"><h3>${c ? c.name : `${Cap(say)} ${x.pw && x.c.name === G.names[x.i] ? 'their power' : x.c.name}`}</h3><p>${c ? ruleHTML(c) : `${x.tg?.id ? `${Cap(who(find(x.tg.id)))}. ` : ''}${s.chain.length > 1 ? `These will happen from left to right. Add ${what} in front?` : `Answer with ${what}? Yours will happen first.`}`}</p></div>
     <div class="ncards wait">${s.chain.slice().reverse().map(y => `<button ${tag(y.c)} aria-label="${esc(label(y.c))}">${card(y.c, { size: 'tb', moon: y.c.moon, night: s.night })}${s.chain.length > 1 ? `<em>${y.i === G.me ? 'You' : esc(G.names[y.i].split(' ')[0])}</em>` : ''}</button>`).join('')}</div>${F?.z.raid ? lanes(now3(F.z)) : ''}<p class="tally">${need ? ASK[t.k] : `${c ? 'With this: ' : 'If you let it: '}${F.say}${safe}`}</p>${html('Let it happen')}`;
 }
 function panelTap(e) {
   if (!lessonTap(e)) return; const D = G.def, s = G.s, q = k => e.target.closest(`[data-${k}]`)?.dataset[k], hit = x => e.target.closest(x);
-  if (reacting() || answering()) { const k = q('sur'), tg = q('tg'), w = hit('.wait [data-c]'); if (w) return read(w); if (hit('#s-pass')) return act({ k: 'pass' }); if (hit('#s-go')) return act({ k: 'play', i: D.pick, tg: D.tg || null }); if (hit('#s-back')) { if (D.tg) D.tg = null; else D.pick = undefined; } else if (k !== undefined) { D.pick = D.pick === +k ? undefined : +k; D.tg = null; } else if (tg) D.tg = { i: find(+tg).i, id: +tg }; else return; return render(); }
+  if (hit('#b-dr')) { D.pick = 'dr'; D.tg = null; return render(); }
+  if (reacting() || answering() || D.pick === 'dr') { const k = q('sur'), tg = q('tg'), th = q('th'), w = hit('.wait [data-c]'); if (w) return read(w); if (hit('#s-pass')) return act({ k: 'pass' }); if (hit('#s-go')) return act(using(D)); if (hit('#s-back')) { if (D.tg) D.tg = null; else D.pick = undefined; } else if (k !== undefined) { const n = k === 'dr' ? k : +k; D.pick = D.pick === n ? undefined : n; D.tg = null; } else if (tg) D.tg = { i: find(+tg).i, id: +tg }; else if (th) D.tg = { i: +th }; else return; return render(); }
   const un = q('un'), lane = q('lane'), bl = q('bl');
   if (hit('#b-done')) return E.blockIssue(s, D.b) || act({ k: 'block', b: D.b });
   if (hit('#b-auto')) D.b = E.autoBlock(s); else if (un) { D.on = D.b[un]; delete D.b[un]; } else if (lane) D.on = +lane;
@@ -198,7 +202,7 @@ const aimAuto = () => { const o = foes(); if (o.length === 1) { for (const id of
 // ---------- input ----------
 function tap(e) {
   if (!G || e.target.closest('#g-menu,.news,.coach,.veil,.dusk')) return; if (e.target.closest('#g-sky')) return G.lesson || about(); if (blocking() || reacting() || answering()) return panelTap(e); if (dealing()) return dealTap(e); if (dropping() && !e.target.closest('[data-pile]')) return dropTap(e); const pl = e.target.closest('[data-pile]'); if (pl && !G.lesson && !G.hide) return pile(...pl.dataset.pile.split('-'));
-  if (!myTurn()) { const k = e.target.closest('[data-c]'), w = e.target.closest('[data-seat]'); if (!G.lesson && !G.hide) { if (k) read(k); else if (w) who(+w.dataset.seat); } return; }
+  if (!myTurn()) { if (G.mode === 'ai' && !G.lesson && e.target.closest('#g-power') && G.s.turn !== G.me && !G.s.deal && !G.s.ahead && me().pw && me().h >= me().dr.h) { G.want = !G.want; toast(G.want ? `${me().dr.name} will step in next.` : `${me().dr.name} will wait.`); return render(); } const k = e.target.closest('[data-c]'), w = e.target.closest('[data-seat]'); if (!G.lesson && !G.hide) { if (k) read(k); else if (w) who(+w.dataset.seat); } return; }
   if (!lessonTap(e)) return;
   const h = e.target.closest('.hc'), f = e.target.closest('.folk'), w = e.target.closest('.who,.plate'), kp = e.target.closest('[data-keep]'), a = aims();
   if (e.target.closest('#g-end')) return act({ k: 'end' });
@@ -216,7 +220,12 @@ function tap(e) {
   if (G.sel && !e.target.closest('.info')) { G.sel = G.tgt = null; render(); }
 }
 const look = id => { const { i, f } = find(id); return showCard(f.c, { moon: f.c.moon, night: f.z, note: `${Cap(own(i))} Folk, ${f.z ? 'asleep' : 'awake'}, Glow ${E.glow(G.s, i, f)}` }); };
-const who = i => { const q = G.s.p[i]; return showCard(q.dr, { moon: q.dr.moon, note: `${Cap(own(i))} Dreamer. ${q.L} lanterns, ${q.hand.length} cards in hand, ${hrs(q.time.length)} a turn, ${q.dn} cards left in the deck. They can keep ${E.limit(G.s, i)} cards when their turn ends`.replace(/They/, i === G.me ? 'You' : 'They').replace(/their/, i === G.me ? 'your' : 'their') }); };
+/** Somebody uses their Dreamer while it's another player's turn: who on? Returns the action, or null if they change their mind. */
+async function stepIn(i) {
+  const s = G.s, q = s.p[i], c = q.dr, t = E.targets(s, c, i), T = t?.list || [], v = await sheet(`<h2>${i === G.me ? '' : `${esc(G.names[i])}: `}${c.name}</h2><p>${ruleHTML(c)}</p><p>It costs ${hrs(c.h)}, and ${i === G.me ? 'you have' : `${esc(G.names[i])} has`} ${q.h} left. It comes back when ${own(i)} next turn starts.${t ? ` <b>${ASK[t.k]}</b>` : ''}</p>${t ? `<div class="spread into">${T.map((x, n) => { const f = x.id && find(x.id).f; return `<button data-v="${n}" aria-label="${esc(`${Cap(own(x.i))} ${f ? f.c.name : 'lanterns'}`)}">${f ? face(side(x.i, f)) : ''}<small style="--c:${COLORS[x.i]}">${x.i === G.me ? 'Yours' : esc(G.names[x.i].split(' ')[0])}${f ? '' : ` ${icon.lantern}${s.p[x.i].L}`}</small></button>`; }).join('')}</div>` : `<button class="go" data-v="0">Use it now</button>`}<button class="ghost" data-v="x">Not now</button>`, { cls: 'mid' });
+  return v === null || v === 'x' ? null : { k: 'power', i, tg: t ? T[v] : null };
+}
+const who = async i => { const q = G.s.p[i], can = G.mode === 'pass' && i !== G.me && myTurn() && E.powerOk(G.s, i), v = await showCard(q.dr, { more: can ? `<button class="go" data-v="use">${esc(G.names[i])} uses it now · ${q.dr.h}h</button>` : '', moon: q.dr.moon, note: `${Cap(own(i))} Dreamer. ${q.L} lanterns, ${q.hand.length} cards in hand, ${hrs(q.time.length)} a turn, ${q.dn} cards left in the deck. They can keep ${E.limit(G.s, i)} cards when their turn ends`.replace(/They/, i === G.me ? 'You' : 'They').replace(/their/, i === G.me ? 'your' : 'their') }); if (v === 'use') { const a = await stepIn(i); if (a && G) act(a); } return v; };
 const about = () => sheet(`<h2>${G.s.night ? 'It’s night' : 'It’s day'}</h2><p>Every Folk has two sides. By day the <b>sun</b> side is up. When night falls, everyone turns over to their <b>moon</b> side.</p><p>It changes once everybody has had a turn. Some cards change it sooner, or turn one Folk over by itself.</p>${G.s.hold !== null ? `<p><b>Endless Afternoon:</b> it stays day until ${own(G.s.hold)} next turn.</p>` : ''}${G.s.p.some(q => q.al.length) ? `<h3>Alarms</h3><ul class="log">${G.s.p.flatMap((q, i) => q.al.map(c => `<li><b>${c.name}</b> (${own(i)}). ${ruleHTML(c)}</li>`)).join('')}</ul>` : ''}<button class="go" data-v="x">OK</button>`, { cls: 'mid' });
 
 // ---------- telling the story ----------
@@ -228,7 +237,7 @@ function story(ev) {
   for (const x of ev) { const i = x.i, nm = x.c?.name;
     if (x.k === 'play') { inSky = false; open({ i, h: `${Cap(x.n ? V(i, 'answer') + ' with' : V(i, 'play'))} ${nm}`, c: x.c, quiet: dull(x.c) }); if (dull(x.c)) cur.c = null; if (x.c.type === 'alarm') say(`It goes off at the next ${x.c.at === 'night' ? 'Nightfall' : 'Daybreak'}.`); }
     else if (x.k === 'set') open({ i, h: `${Cap(V(i, 'put'))} a card down as an hour`, quiet: true }).lines.push('That hour starts to count next turn.');
-    else if (x.k === 'power') { inSky = false; open({ i, h: i === G.me ? `You use ${nm}` : `${Cap(N(i))} uses ${nm === G.names[i] ? 'their power' : nm}`, c: x.c }); }
+    else if (x.k === 'power') { inSky = false; open({ i, h: x.n ? `${Cap(V(i, 'answer'))} with ${nm === G.names[i] ? 'their power' : nm}` : i === G.me ? `You use ${nm}` : `${Cap(N(i))} uses ${nm === G.names[i] ? 'their power' : nm}`, c: x.c }); }
     else if (x.k === 'happens') { inSky = false; if (!(cur?.c?.id === x.c.id && cur.i === i)) open({ i, h: `Then ${own(i)} ${nm} happens`, late: x.c.id }); } // it was waiting, in case somebody answered it
     else if (x.k === 'fizzle') say(`${nm} doesn’t work on the Folk it chose any more.`);
     else if (x.k === 'turn') { inSky = false; open({ i, turn: true }); }
@@ -280,7 +289,7 @@ async function dusk(night, run) { const d = document.createElement('div'); d.cla
 
 // ---------- playing ----------
 async function did(run, my) { // after anything happens: tell the story
-  const ev = G.s.ev; G.s.ev = []; record(ev); let es = story(ev); if (!my && es.length && es.every(e => e.late && e.i === G.me)) my = true; /* your own card, and nobody answered it */ const told = ev.some(x => x.k === 'happens' && x.i !== G.me || x.k === 'play' && x.n), sk = ev.find(x => x.k === 'sky'), fight = es.some(e => e.lanes);
+  const ev = G.s.ev; G.s.ev = []; record(ev); let es = story(ev); if (!my && es.length && es.every(e => e.late && e.i === G.me)) my = true; /* your own card, and nobody answered it */ const told = ev.some(x => x.k === 'happens' && x.i !== G.me || (x.k === 'play' || x.k === 'power') && x.n), sk = ev.find(x => x.k === 'sky'), fight = es.some(e => e.lanes);
   G.hit = ev.flatMap(x => x.k === 'battle' ? [...x.lanes.flatMap(l => [l.a.id, ...l.b.map(b => b.id)]), ...x.lost.map(j => 'h' + j)] : x.k === 'lose' ? ['h' + x.i] : x.tg ? [x.tg] : []); G.busy = true;
   if (my && !fight) { const t = es.filter(e => !e.sky && !(e.turn && e.i !== G.me)); G.note = t.flatMap(e => e.lines).join(' '); if (ev.some(x => x.k === 'turn' && x.i !== G.me)) G.note = ''; } else { G.note = ''; }
   if (es[0]?.late && G.feed.at(-1)?.c?.id === es[0].late && G.feed.at(-1).i === es[0].i) { G.feed.at(-1).lines.push(...es[0].lines); es = es.slice(1); } // the same card, now that it has happened
@@ -290,8 +299,8 @@ async function did(run, my) { // after anything happens: tell the story
   render(); if (sk && !await dusk(sk.night, run)) return false; await wait(my ? 200 : G.mode === 'ai' ? 420 : 200); if (run !== alive) return false; G.hit = []; return true;
 }
 async function act(a) {
-  const run = alive, q = now(), said = answering() && a.k === 'play'; G.sel = G.tgt = G.def = G.out = null; clearCoach(); if (q?.tap) G.lesson.i++;
-  G.s.ev = []; for (const x of [].concat(a)) E.apply(G.s, x); const wait4 = G.s.raid && a.k === 'raid'; if (wait4) { G.busy = true; render(); await wait(300); if (run !== alive) return; G.carry = G.s.ev; } else if (!await did(run, true)) return;
+  const run = alive, q = now(), said = answering() && (a.k === 'play' || a.k === 'power'), other = a.k === 'power' && a.i !== undefined; G.sel = G.tgt = G.def = G.out = null; clearCoach(); if (q?.tap) G.lesson.i++;
+  G.s.ev = []; for (const x of [].concat(a)) E.apply(G.s, x); const wait4 = G.s.raid && a.k === 'raid'; if (wait4) { G.busy = true; render(); await wait(300); if (run !== alive) return; G.carry = G.s.ev; } else if (!await did(run, !other)) return;
   if (said && !G.s.chain && !G.s.over) { await flush(run); if (run !== alive) return; } // you answered: see what came of it
   loop(run);
 }
@@ -299,8 +308,11 @@ async function loop(run, fresh) {
   if (fresh && G.s.ev?.length) { const ev = G.s.ev; G.s.ev = []; record(ev); } G.s.ev ||= [];
   while (run === alive && G && !G.s.over) {
     const i = G.s.cur; if (G.mode === 'ai' && G.s.p[0].out) break;
+    if (G.want && i !== G.me && E.powerOk(G.s, G.me)) { // you asked your Dreamer to step in on a rival's turn
+      G.want = false; G.busy = true; render(); const a = await stepIn(G.me); if (run !== alive) return; if (!a) continue;
+      G.s.ev = []; E.apply(G.s, a); if (!await did(run, false)) return; if (!G.s.chain) await flush(run); if (run !== alive) return; continue; }
     if (G.mode === 'pass') { await flush(run); if (run !== alive) return; if (i !== G.me || fresh) await cover(); if (run !== alive) return; G.busy = false; render(); store(); return; }
-    if (i === G.me) { await flush(run); if (run !== alive) return; G.busy = false; if (G.lesson && !await talk(run)) return; if (run !== alive) return; G.busy = false; render(); store(); if (!G.lesson && !G.s.raid && !G.s.chain && !G.s.deal && !G.s.ahead && !S.tips.hold) { S.tips.hold = 1; save(); toast('Hold any card to read it up close.'); } return; }
+    if (i === G.me) { await flush(run); if (run !== alive) return; if (G.want && G.s.turn === G.me) { G.want = false; if (!G.s.raid && !G.s.chain && !G.s.drop && me().pw) G.sel = { k: 'power' }; } G.busy = false; if (G.lesson && !await talk(run)) return; if (run !== alive) return; G.busy = false; render(); store(); if (!G.lesson && !G.s.raid && !G.s.chain && !G.s.deal && !G.s.ahead && !S.tips.hold) { S.tips.hold = 1; save(); toast('Hold any card to read it up close.'); } return; }
     if (G.s.chain && !G.lesson) { const a = G.think(G.s); G.s.ev = []; E.apply(G.s, a); if (!G.s.ev.length && G.s.chain) continue; if (!await did(run, false)) return; continue; } // a rival who lets your card happen doesn't give away that they could have answered
     G.busy = true; if (G.lesson && !await talk(run)) return; G.busy = true; render(); store(); await wait(G.s.raid ? 250 : 350); if (run !== alive) return;
     const turn = G.s.turn, n = G.s.turns, a = scripted() || G.think(G.s); G.s.ev = []; E.apply(G.s, a); if (!await did(run, false)) return;
@@ -318,7 +330,7 @@ const el4 = at => { const [k, ...z] = at.split(':'), v = z.join(':'); return k =
 async function talk(run) {
   while (now() && !now().tap && (!now().mine || G.s.cur === 0)) { G.busy = !now().open; render(); G.busy = true; await new Promise(r => bubble(now(), now().say, el4(now().at), r)); if (run !== alive) return false; G.lesson.i++; G.busy = false; }
   if (!now()) {
-    clearCoach(); G.lesson = null; const first = !S.learned; S.learned = 1; if (first) S.coins += 50; save(); G.busy = true; render(); store();
+    clearCoach(); G.lesson = null; G.s.c = { ...G.s.c, calm: false }; const first = !S.learned; S.learned = 1; if (first) S.coins += 50; save(); G.busy = true; render(); store();
     const v = await sheet(`<h2>You’ve got it</h2><p>Add an hour every turn, build up to bigger cards, and put out everyone’s lanterns. The last one still glowing wins.</p><p>Hold a finger on any card, anywhere, to read it up close.</p>${first ? `<p class="earn">${icon.coin} +50 coins</p>` : ''}<button class="go" data-v="on">Finish this game</button><button class="ghost" data-v="home">Home</button>`, { cls: 'mid', dismiss: false });
     if (run !== alive) return false; G.busy = false; if (v === 'home') { const ex = G.exit; leave(); ex('home'); return false; }
   }
@@ -340,7 +352,7 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
 // ---------- between turns and at the end ----------
 async function cover() {
   G.hide = true; G.busy = true; G.me = G.s.cur; G.note = ''; G.sel = G.tgt = G.def = G.out = null; const l = G.since[G.me], R = G.s.raid; G.since[G.me] = []; render(); store();
-  await sheet(`<h2>${esc(G.names[G.me])}${G.s.chain ? ', will you answer that?' : R ? R.step === 'block' ? ', you’re being raided!' : ', any Surprises?' : G.s.deal || G.s.ahead ? ', here’s your first hand' : '’s turn'}</h2>${l.length ? `<ul class="log">${l.slice(-6).map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p>Pass the phone, then tap when you’re ready.</p><button class="go" data-v="ok">I’m ready</button>`, { cls: 'mid solid', dismiss: false }); if (G) G.hide = false;
+  await sheet(`<h2>${esc(G.names[G.me])}${G.s.chain ? ', will you answer that?' : R ? R.step === 'block' ? ', you’re being raided!' : ', anything to play?' : G.s.deal || G.s.ahead ? ', here’s your first hand' : '’s turn'}</h2>${l.length ? `<ul class="log">${l.slice(-6).map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p>Pass the phone, then tap when you’re ready.</p><button class="go" data-v="ok">I’m ready</button>`, { cls: 'mid solid', dismiss: false }); if (G) G.hide = false;
 }
 async function finish() {
   const s = G.s, ai = G.mode === 'ai', order = s.p.map((q, i) => ({ i, L: q.L, k: q.out ? q.out - 1e6 : q.L })).sort((a, b) => b.k - a.k), w = s.over ? s.winner : -1, place = order.findIndex(o => o.i === 0); let coins = 0;

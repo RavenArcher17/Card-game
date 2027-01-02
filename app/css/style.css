@@ -163,3 +163,7 @@ select{width:100%;font:700 16px/1.300 inherit;font-family:inherit;color:var(--da
 .links{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.links .ghost,.menu .links button{min-height:44px;text-align:center}
 @media(max-height:700px){.cardview .say{display:none}.info{font-size:14px;min-height:62px}.acts button,.acts .go{font-size:15px}.say-row{height:66px}.coach{font-size:15px;padding:12px 14px}.hero{height:44vh}.nbody ul{font-size:14px}.ncards button{width:min(24vw,96px)}.defend h3{font-size:19px}.defend{gap:5px;padding-top:7px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* using your Dreamer on somebody else's turn */
+.into{display:flex;flex-wrap:wrap;justify-content:center}.into button{width:min(27vw,112px);--w:min(27vw,112px);position:relative;display:grid;gap:4px;align-content:start}.into small{background:var(--c);color:#2b1a10;font:700 13px/1.5 "Atkinson Hyperlegible",sans-serif;border-radius:6px;padding:2px 6px;display:flex;gap:4px;justify-content:center;align-items:center}.into small svg{width:15px;height:15px}.into button:not(:has(.card,.tok)) small{min-height:48px;font-size:16px}.into .tok{height:44px}
+#b-dr{width:100%}.defend [data-th]{border:3px solid;display:flex;gap:6px;align-items:center}.defend [data-th] svg{width:18px;height:18px}

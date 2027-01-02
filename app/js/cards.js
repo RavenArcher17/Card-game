@@ -222,7 +222,7 @@ export function rules(c) {
   if (c.type === 'folk') return { top: half(c.a, HALF), dream: half(c.z, HALF) };
   if (c.type === 'keepsake') return { top: half(c.a, KEEP), dream: [] };
   if (c.type === 'alarm') return { top: [[c.at === 'night' ? 'Next Nightfall' : 'Next Daybreak', list(c.a)]], dream: [] };
-  if (c.type === 'dreamer') return { top: [['Once a turn', list(c.a)]], dream: [] };
+  if (c.type === 'dreamer') return { top: [['Once a round', list(c.a)]], dream: [] };
   if (c.type === 'time') return { top: [['', 'Gives you 1 hour every turn.'], ...(Object.keys(c.a).length ? [['Arrives', list(c.a)]] : [])], dream: [] };
   return { top: [[c.now ? 'Surprise' : '', list(c.a)]], dream: [] };
 }
