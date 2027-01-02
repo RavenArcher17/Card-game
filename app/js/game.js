@@ -81,7 +81,7 @@ function aims() {
   else if (x.k !== 'folk') { const c = x.k === 'card' ? me().hand[x.i] : me().dr; if (x.k === 'card' ? E.canPlay(G.s, c) : E.powerOk(G.s)) E.targets(G.s, c)?.list.forEach(y => y.id ? o.ids.add(y.id) : o.homes.add(y.i)); }
   return o;
 }
-const ASK = { beat: 'Tap who it beats.', flip: 'Tap a Folk to turn over.', bounce: 'Tap who goes back to hand.', tire: 'Tap who gets tired.', boost: 'Tap who gets it.', slip: 'Tap who slips.', drain: 'Tap a rival.', grow: 'Tap who grows.', beatTired: 'Tap who it beats.', nap: 'Tap a ready Folk to make it tired, or a tired one to make it ready.' };
+const ASK = { beat: 'Tap who it beats.', flip: 'Tap a Folk to turn over.', bounce: 'Tap who goes back to hand.', tire: 'Tap who gets tired.', boost: 'Tap who gets it.', slip: 'Tap who slips.', drain: 'Tap a rival.', grow: 'Tap who grows.', beatTired: 'Tap who it beats.', nap: 'Tap a rested Folk to make it tired, or a tired one to make it rested.' };
 /** The text and buttons under the board: { say, go: [text, action], set, look, all }. */
 function choice() {
   const s = G.s, x = G.sel, q = me(), T = G.tgt; if (!x) return null;
@@ -165,7 +165,7 @@ function blockHTML(s, i, j) {
 }
 /** What you've picked in a panel, as an action. 'dr' is your Dreamer. */
 /** Who a Dreamer's power is aimed at, before blocks. */
-const picked = (s, c, tg) => { if (!tg) return ''; const f = tg.id && s.p[tg.i].team.find(f => f.id === tg.id), n = f ? `${tg.i === G.me ? 'your' : esc(G.names[tg.i]) + '’s'} ${f.c.name}` : tg.i === G.me ? 'you' : esc(G.names[tg.i]); return f && c.a.nap ? `With this: ${Cap(n)} ${f.r ? 'gets tired.' : 'won’t be tired any more.'}` : `On ${n}.`; };
+const picked = (s, c, tg) => { if (!tg) return ''; const f = tg.id && s.p[tg.i].team.find(f => f.id === tg.id), n = f ? `${tg.i === G.me ? 'your' : esc(G.names[tg.i]) + '’s'} ${f.c.name}` : tg.i === G.me ? 'you' : esc(G.names[tg.i]); return f && c.a.nap ? `With this: ${Cap(n)} ${f.r ? 'will be tired.' : 'will be rested.'}` : `On ${n}.`; };
 const using = D => D.pick === 'dr' ? { k: 'power', tg: D.tg || null } : { k: 'play', i: D.pick, tg: D.tg || null };
 /** The Surprises you could play now and your Dreamer, or whoever you could use the one you've picked on. */
 function surprises(s, D) {
@@ -266,7 +266,7 @@ function story(ev) {
     else if (x.k === 'fed') sum({ ...x, n: 1 }, n => `${Cap(V(i, 'lose'))} ${n > 1 ? `${WORD[n] || n} Little Moths` : 'a Little Moth'}.`); else if (x.k === 'tireAll') say(`All ${own(i)} Folk are tired until after their next turn.`);
     else if (x.k === 'hold') say(`<b>It stays day until ${own(i)} next turn.</b>`); else if (x.k === 'saved') say(`<b>${Cap(own(i))} ${nm} saves the last flame!</b>`);
     else if (x.k === 'rewind') say(`${x.n ? `${Cap(own(i))} Folk go back to ${i === G.me ? 'your' : 'their'} hand.` : ''}${x.moths ? ` ${Cap(own(i))} Little Moths are gone.` : ''}`.trim());
-    else if (x.k === 'again') say(`<b>${Cap(V(i, 'get'))} another turn after this one!</b>`); else if (x.k === 'nap') say(`${Cap(own(i))} ${nm} ${x.r ? 'isn’t tired any more' : 'is tired'}.`); else if (x.k === 'tire') say(`${Cap(own(i))} ${nm} is tired until after their next turn.`); else if (x.k === 'bounce') say(`${nm} goes back to ${own(i)} hand.`);
+    else if (x.k === 'again') say(`<b>${Cap(V(i, 'get'))} another turn after this one!</b>`); else if (x.k === 'nap') say(`${Cap(own(i))} ${nm} ${x.r ? 'is rested' : 'is tired'}.`); else if (x.k === 'tire') say(`${Cap(own(i))} ${nm} is tired until after their next turn.`); else if (x.k === 'bounce') say(`${nm} goes back to ${own(i)} hand.`);
   }
   return outp.filter(e => e.h || e.lines.length);
 }
